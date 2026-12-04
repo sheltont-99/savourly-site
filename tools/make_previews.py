@@ -6,13 +6,13 @@ Other card styles get their own preview when their PDF exists: images/<ID>-previ
 listed under "previews" in products.json (e.g. {"vibrant": "images/PR00053-preview-vibrant.jpg"}); the
 style picker shows it when that style is chosen, and falls back to the main preview otherwise.
 
-Print PDFs are private: they live in the private repo savourly-reports, folder print-files/.
+Print PDFs are private: they live in the private repo savourly-reports, folder a5-recipes-low-res-files/.
 For every product in products.json that has <pdf-dir>/<ID>-fine-dining.pdf, render page 1
 to images/<ID>-preview.jpg (720px wide, public) and set "preview" in products.json.
 Previews are only remade when the PDF is newer than the existing preview (or with --force).
 Needs `pdftoppm` (poppler-utils) and Pillow. Run from the savourly-site repo root, with
 savourly-reports cloned next to it:
-    python3 tools/make_previews.py [--force] [--pdf-dir ../savourly-reports/print-files]
+    python3 tools/make_previews.py [--force] [--pdf-dir ../savourly-reports/a5-recipes-low-res-files]
 """
 import json, os, subprocess, sys, tempfile
 
@@ -38,7 +38,7 @@ def render(pdf, jpg):
 def pdf_dir():
     if '--pdf-dir' in sys.argv:
         return sys.argv[sys.argv.index('--pdf-dir') + 1]
-    return os.path.join('..', 'savourly-reports', 'print-files')
+    return os.path.join('..', 'savourly-reports', 'a5-recipes-low-res-files')
 
 
 def main():

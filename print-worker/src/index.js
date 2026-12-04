@@ -32,7 +32,7 @@
 
 const STANNP_API = 'https://api-eu1.stannp.com/v1';
 const PRINT_REPO = 'sheltont-99/savourly-reports';
-const PRINT_DIR = 'print-files';
+const PRINT_DIR = 'a5-recipes-low-res-files';
 const BOX_STYLES = ['The Farmhouse Box', 'The Pantry Box', 'The Heirloom Tin', 'Kraft Wrap', 'Gift Ribbon', 'Keepsake Tin'];
 const MAX_JOBS_PER_RUN = 15;      // each job = a GitHub read + a Stannp call; keeps well inside Cloudflare's per-run limit
 const MAX_ORDERS_PER_RUN = 50;

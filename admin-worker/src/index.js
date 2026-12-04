@@ -14,13 +14,13 @@ function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// Print-ready PDFs are PRIVATE: they live in the private repo savourly-reports, folder print-files/,
-// one per product and style: print-files/<ID>-<style>.pdf, e.g. print-files/PR00007-fine-dining.pdf
+// Print-ready PDFs are PRIVATE: they live in the private repo savourly-reports, folder a5-recipes-low-res-files/,
+// one per product and style: a5-recipes-low-res-files/<ID>-<style>.pdf, e.g. a5-recipes-low-res-files/PR00007-fine-dining.pdf
 // (boxes: -the-farmhouse-box, -the-pantry-box, -the-heirloom-tin). The PDF link opens /pdf/<file> on this page,
 // which fetches the file from GitHub with GITHUB_TOKEN, so only people who can log in here can open it.
 // Links in the page go to /print/<file> first: a small page with Back, Share / Print, Save and Open buttons,
 // because phone browsers often show a bare PDF with no toolbar and no way to share or print it.
-const PRINT_DIR = 'print-files';
+const PRINT_DIR = 'a5-recipes-low-res-files';
 function styleSlug(style) { return String(style || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 function pdfFile(id, style) { return `${id}-${styleSlug(style)}.pdf`; }
 function pdfLink(id, style) {
@@ -834,7 +834,7 @@ function shell(view, c, body) {
 </body></html>`, { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store' } });
 }
 
-// Names of the files in print-files/ (a Set), or null if they can't be listed (no token / GitHub error).
+// Names of the files in a5-recipes-low-res-files/ (a Set), or null if they can't be listed (no token / GitHub error).
 async function printFileNames(env) {
   if (!env.GITHUB_TOKEN) return null;
   try {

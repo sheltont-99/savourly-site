@@ -80,7 +80,7 @@ Quick check that each Worker has the right code: the checkout and print URLs sho
 **savourly-admin**: Access protection **on (All traffic)**, allowed email = owner's.
 - Binding: D1 database `DB` → `savourly-orders`
 - For the print-file **PDF** links and the weekly report copy on GitHub:
-  - A **private** GitHub repo `sheltont-99/savourly-reports` (`print-files/`, `reports/`, `card-maker/`). It must stay private; the Worker refuses to save reports if it's public.
+  - A **private** GitHub repo `sheltont-99/savourly-reports` (`a5-recipes-low-res-files/`, `reports/`, `card-maker/`). It must stay private; the Worker refuses to save reports if it's public.
   - Secret `GITHUB_TOKEN`: a fine-grained GitHub token for **that repo only**, with *Contents: Read and write* (1-year expiry). See *Create or renew the GitHub token* below. Without it the PDF links show "PDFs not set up".
   - Cron Trigger `0 7 * * 1` (Settings → Trigger events): Mondays 07:00 UTC, which is 8am in summer and 7am in winter.
 - For the **Cancel card** and **Refund** buttons (see *Cancel and refund buttons*):
@@ -116,16 +116,17 @@ Quick check that each Worker has the right code: the checkout and print URLs sho
 |---|---|---|---|
 | `PR00007-thumbnail.jpg` | this repo, `images/` (public) | Photo on the product card (`"thumbnail"` in `products.json`) | You provide it (Claude adds it) |
 | `PR00007-preview.jpg` | this repo, `images/` (public) | Picture of the card shown in the style pop-up (`"preview"`) | **Made automatically** from page 1 of the Fine Dining PDF |
-| `PR00007-classic.pdf` | private repo `savourly-reports`, `print-files/` | Print file, Classic style | You provide it |
-| `PR00007-vibrant.pdf` | private repo `savourly-reports`, `print-files/` | Print file, Vibrant style | You provide it |
-| `PR00007-fine-dining.pdf` | private repo `savourly-reports`, `print-files/` | Print file, Fine Dining style | You provide it, or Claude makes it from the recipe with your PowerPoint template (`savourly-reports/card-maker/`) |
+| `PR00007-classic.pdf` | private repo `savourly-reports`, `a5-recipes-low-res-files/` | Print file, Classic style | You provide it |
+| `PR00007-vibrant.pdf` | private repo `savourly-reports`, `a5-recipes-low-res-files/` | Print file, Vibrant style | You provide it |
+| `PR00007-fine-dining.pdf` | private repo `savourly-reports`, `a5-recipes-low-res-files/` | Print file, Fine Dining style | You provide it, or Claude makes it from the recipe with your PowerPoint template (`savourly-reports/card-maker/`) |
 
-Boxes use the styles `the-farmhouse-box`, `the-pantry-box` and `the-heirloom-tin` (e.g. `print-files/PR00051-the-heirloom-tin.pdf`). File names must match exactly: lower-case style, spaces become hyphens. Without a thumbnail the card shows a drawn icon.
+Boxes use the styles `the-farmhouse-box`, `the-pantry-box` and `the-heirloom-tin` (e.g. `a5-recipes-low-res-files/PR00051-the-heirloom-tin.pdf`). File names must match exactly: lower-case style, spaces become hyphens. Without a thumbnail the card shows a drawn icon.
 
-- **Adding files:** send them to Claude with the product ID and style. Print PDFs must **never** go in this public repo, only in `savourly-reports/print-files/`. Uploading one yourself on GitHub is fine too (savourly-reports → `print-files` → **Add file → Upload files**), but then ask Claude to refresh the previews.
-- **Previews:** `tools/make_previews.py` reads the Fine Dining PDFs from `../savourly-reports/print-files/` (clone both repos side by side), writes the public `images/<ID>-preview.jpg`, and sets `"preview"`. Claude runs it whenever a Fine Dining PDF is added or replaced; there's no GitHub Action for it any more, because the PDFs aren't in this repo.
-- **Order log:** each order line's **PDF** link, and the style buttons under each product on the **Products** tab (faded = not added yet), open `/print/<ID>-<style>.pdf` on the admin page: a small page with **← Back**, **Share / Print** (the phone's share sheet, which includes Print; on a computer it prints), **Save** (downloads the file) and **Open** (the bare PDF, `/pdf/<ID>-<style>.pdf`; add `?download=1` to download). It exists because phone browsers often show a bare PDF with no toolbar at all. The Products tab also shows a **Chef Special** placeholder on every card (`UPCOMING_STYLES` in the admin Worker). It becomes clickable once `print-files/<ID>-chef-special.pdf` is added, but customers can't order Chef Special until it's added to the styles in `products.json` and the website; when it launches, remove it from `UPCOMING_STYLES`. That page is behind your Cloudflare login and fetches the file from the private repo using the `GITHUB_TOKEN` secret. "Print file not added yet" means the file isn't in `print-files/`, or its name doesn't match.
+- **Adding files:** send them to Claude with the product ID and style. Print PDFs must **never** go in this public repo, only in `savourly-reports/a5-recipes-low-res-files/`. Uploading one yourself on GitHub is fine too (savourly-reports → `a5-recipes-low-res-files` → **Add file → Upload files**), but then ask Claude to refresh the previews.
+- **Previews:** `tools/make_previews.py` reads the Fine Dining PDFs from `../savourly-reports/a5-recipes-low-res-files/` (clone both repos side by side), writes the public `images/<ID>-preview.jpg`, and sets `"preview"`. Claude runs it whenever a Fine Dining PDF is added or replaced; there's no GitHub Action for it any more, because the PDFs aren't in this repo.
+- **Order log:** each order line's **PDF** link, and the style buttons under each product on the **Products** tab (faded = not added yet), open `/print/<ID>-<style>.pdf` on the admin page: a small page with **← Back**, **Share / Print** (the phone's share sheet, which includes Print; on a computer it prints), **Save** (downloads the file) and **Open** (the bare PDF, `/pdf/<ID>-<style>.pdf`; add `?download=1` to download). It exists because phone browsers often show a bare PDF with no toolbar at all. The Products tab also shows a **Chef Special** placeholder on every card (`UPCOMING_STYLES` in the admin Worker). It becomes clickable once `a5-recipes-low-res-files/<ID>-chef-special.pdf` is added, but customers can't order Chef Special until it's added to the styles in `products.json` and the website; when it launches, remove it from `UPCOMING_STYLES`. That page is behind your Cloudflare login and fetches the file from the private repo using the `GITHUB_TOKEN` secret. "Print file not added yet" means the file isn't in `a5-recipes-low-res-files/`, or its name doesn't match.
 - **Card maker:** `savourly-reports/card-maker/` (private) holds your PowerPoint templates (Fine Dining so far), each card's recipe and photo, the filled editable PowerPoints, and the script that builds the PDFs. See its README.
+- **High-res print originals:** `savourly-reports/a5-recipes-high-res-files/` (private) is a plain store for the full-resolution A5 versions of the same cards, named `<ID>-<style-slug>.pdf` like the files in `a5-recipes-low-res-files/`. Nothing reads it: not the website, the checkout, the print Worker or the admin order log. `a5-recipes-low-res-files/` is the folder the order log and Stannp printing use.
 - **Old copies:** until 28 Sep 2026 print PDFs sat in this repo's `images/`. They've been moved, but older versions stay visible in this repo's GitHub history.
 
 ## Create or renew the GitHub token (for PDF links and weekly reports)
@@ -148,7 +149,7 @@ The key lives in your GitHub **account** settings, not the repo's settings.
 
 Paid recipe cards are printed and posted by **Stannp** (A5 enveloped postcards, 350gsm uncoated, one card per envelope). The plan and costs are in the *Savourly × Stannp Build Spec* doc. Recipe boxes are not sent; they're still posted by hand.
 
-**How it works.** Every 5 minutes savourly-print looks for orders paid since printing was set up, makes one job per card copy (3 copies = 3 jobs), and sends each to Stannp with the private print PDF (`savourly-reports/print-files/<ID>-<style>.pdf`, read with its own read-only `GITHUB_TOKEN`) and the customer's address. Stannp then reports printing → posted → delivered back to it. Everything shows against each order on the admin **Orders** tab.
+**How it works.** Every 5 minutes savourly-print looks for orders paid since printing was set up, makes one job per card copy (3 copies = 3 jobs), and sends each to Stannp with the private print PDF (`savourly-reports/a5-recipes-low-res-files/<ID>-<style>.pdf`, read with its own read-only `GITHUB_TOKEN`) and the customer's address. Stannp then reports printing → posted → delivered back to it. Everything shows against each order on the admin **Orders** tab.
 
 **The switch: `STANNP_MODE`** (Cloudflare → savourly-print → Settings → Variables and Secrets → edit → Deploy). Takes effect within 5 minutes; no code change.
 | Value | What happens |
@@ -217,7 +218,7 @@ One card per order, newest first. The coloured label by the order number is wher
 | Add, edit, re-price, reorder products | Edit `products.json` (ask Claude, which uses the *savourly-product-manager* skill) |
 | Change postage | `postage` in `products.json` |
 | Check a payment | Order row → *View in Stripe* |
-| Print a product | Order row → **PDF** next to the product → **Share / Print** (opens the private `print-files/<ID>-<style>.pdf` through your login; works on a phone too) |
+| Print a product | Order row → **PDF** next to the product → **Share / Print** (opens the private `a5-recipes-low-res-files/<ID>-<style>.pdf` through your login; works on a phone too) |
 | Add product photos / print PDFs | Send them to Claude with the product ID (and style for PDFs); see *Product images and print files* |
 | Add or change a chef's photo | Send it to Claude with the chef's name or ID. It's saved as `images/<CHEF ID>-portrait.jpg` and set as `photo:` on the chef's `CHEFS` entry in `index.html`. That one photo is used on the chef's page **and** as the small round picture on each of their cards on the Recipes tab, so both update together. Chefs with no photo show their initials there. |
 | Make a Fine Dining card from a recipe | Paste the recipe (text or a picture) to Claude, which uses the *savourly-recipe-card-pdf-creator* skill |
@@ -256,7 +257,7 @@ The Summary figures are live Excel formulas over the other sheets. Totals are be
 - **Weekly report not in GitHub**: admin → Reports → *Save last week's report to GitHub now* shows the exact error. Check the Cron Trigger exists, the repo is private, and `GITHUB_TOKEN` hasn't expired.
 - **Orders tab: "print Worker hasn't run"**: savourly-print is missing its Cron Trigger or has the wrong code (its URL should say "Not found"). Check its Logs.
 - **Cards stay "Waiting"**: `STANNP_MODE` is `off`, the daily cap was reached (banner on the Orders tab), or `STANNP_API_KEY` is missing.
-- **"Print file missing"**: there's no `print-files/<ID>-<style>.pdf` yet (Classic files don't exist yet). Add the file, then **Retry**.
+- **"Print file missing"**: there's no `a5-recipes-low-res-files/<ID>-<style>.pdf` yet (Classic files don't exist yet). Add the file, then **Retry**.
 - **Refund says "Refund NOT made"**: the reason after the colon is Stripe's. "Invalid API key" or "permission" means `STRIPE_SECRET_KEY` on savourly-admin is wrong, test vs live mixed up, or missing *Refunds: Write*. Any cards it says it cancelled stay cancelled; fix the key and refund again.
 - **"Couldn't cancel … started printing"**: Stannp had already begun; the card will arrive. Refund if needed.
 - **Order stuck on "Not paid"**: webhook problem. Check the Stripe webhook destination's recent deliveries; Stripe retries for 3 days.
