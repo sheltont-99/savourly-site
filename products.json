@@ -707,7 +707,16 @@
       "cuisine": "British",
       "type": "card",
       "price": 1.99,
-      "description": "Golden, springy sponge fingers, filled slowly until plump and full of cream. Best eaten with your hands. Napkins essential.",
+      "description": "Soft golden sponge, billowy cream and glistening strawberries, layered into glasses until they're full to the brim. Best eaten slowly, with a spoon.",
+      "thumbnail": "images/PR00058-thumbnail.jpg",
+      "preview": "images/PR00058-preview.jpg",
+      "previews": {
+        "vibrant": "images/PR00058-preview-vibrant.jpg"
+      },
+      "backs": {
+        "fine-dining": "images/PR00058-back-fine-dining.jpg",
+        "vibrant": "images/PR00058-back-vibrant.jpg"
+      },
       "hidden": true
     }
   ]
