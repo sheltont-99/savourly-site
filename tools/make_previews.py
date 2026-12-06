@@ -30,6 +30,12 @@ def slug(name):
     return '-'.join(''.join(c if c.isalnum() else ' ' for c in name.lower()).split())
 
 
+def vs(p):
+    # v1.0 files have no suffix; a revised recipe (products.json "version": "2.0") uses <ID>-<style>-v2.0.pdf
+    v = str(p.get('version') or '1.0')
+    return '' if v == '1.0' else f'-v{v}'
+
+
 def render(pdf, jpg):
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(['pdftoppm', '-f', '1', '-l', '1', '-r', '150', '-png', pdf, os.path.join(tmp, 'p')], check=True)
@@ -57,7 +63,7 @@ def main():
     for p in cat['products']:
         if p.get('type') != 'card':
             continue
-        pdf = os.path.join(src, f"{p['id']}-{SOURCE_STYLE}.pdf")
+        pdf = os.path.join(src, f"{p['id']}-{SOURCE_STYLE}{vs(p)}.pdf")
         jpg = f"images/{p['id']}-preview.jpg"
         if os.path.exists(pdf):
             if stale(pdf, jpg):
@@ -68,7 +74,7 @@ def main():
                 changed = True
         previews = {}
         for st in other_styles:
-            pdf = os.path.join(src, f"{p['id']}-{st}.pdf")
+            pdf = os.path.join(src, f"{p['id']}-{st}{vs(p)}.pdf")
             jpg = f"images/{p['id']}-preview-{st}.jpg"
             if os.path.exists(pdf):
                 if stale(pdf, jpg):
@@ -77,7 +83,7 @@ def main():
                 previews[st] = jpg
         backs = {}
         for st in [SOURCE_STYLE] + other_styles:
-            pdf = os.path.join(src, f"{p['id']}-{st}-back.pdf")
+            pdf = os.path.join(src, f"{p['id']}-{st}{vs(p)}-back.pdf")
             jpg = f"images/{p['id']}-back-{st}.jpg"
             if os.path.exists(pdf):
                 if stale(pdf, jpg):
@@ -91,7 +97,7 @@ def main():
             p['previews'] = previews
             changed = True
     if changed:
-        order = ['id', 'name', 'chefId', 'cuisine', 'type', 'price', 'description', 'thumbnail', 'preview', 'previews', 'backs', 'hidden']
+        order = ['id', 'name', 'chefId', 'cuisine', 'version', 'type', 'price', 'description', 'thumbnail', 'preview', 'previews', 'backs', 'hidden']
         cat['products'] = [{k: p[k] for k in order if k in p} | {k: v for k, v in p.items() if k not in order} for p in cat['products']]
         with open('products.json', 'w', encoding='utf-8') as f:
             json.dump(cat, f, indent=2, ensure_ascii=False)

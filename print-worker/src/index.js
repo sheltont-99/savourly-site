@@ -221,7 +221,7 @@ async function processQueue(env, s) {
     return out;
   }
   const { results: jobs } = await env.DB.prepare(
-    `SELECT j.*, o.customer_name, o.customer_email, o.shipping_address, o.status AS order_status
+    `SELECT j.*, o.customer_name, o.customer_email, o.shipping_address, o.items_json, o.status AS order_status
      FROM print_jobs j JOIN orders o ON o.order_ref = j.order_ref
      WHERE j.status='queued' ORDER BY j.id ASC LIMIT ?`
   ).bind(MAX_JOBS_PER_RUN).all();
@@ -247,7 +247,10 @@ async function processQueue(env, s) {
     const claim = await env.DB.prepare(`UPDATE print_jobs SET status='sending', updated_at=? WHERE id=? AND status='queued'`).bind(nowIso(), job.id).run();
     if (!claim?.meta?.changes) continue;
 
-    const file = `${job.product_id}-${styleSlug(job.style)}.pdf`;
+    // Send the exact version the customer bought (older orders have no version: that's v1.0, which has no suffix).
+    let ver = '1.0';
+    try { ver = String((JSON.parse(order.items_json || '[]')[job.line_no - 1] || {}).version || '1.0'); } catch {}
+    const file = `${job.product_id}-${styleSlug(job.style)}${ver === '1.0' ? '' : '-v' + ver}.pdf`;
     if (!files.has(file)) files.set(file, await fetchPrintFile(env, file));
     const pf = files.get(file);
     const result = pf.error ? pf : await sendToStannp(env, s, job, order, recipient, pf.bytes, file, mode);

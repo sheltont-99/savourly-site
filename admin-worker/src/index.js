@@ -25,16 +25,20 @@ const PRINT_DIR = 'a5-recipes-low-res-files';
 // /print/<file>?hr=1 and /pdf/<file>?hr=1 open the high-res copy of a file.
 const HIGH_DIR = 'a5-recipes-high-res-files';
 function styleSlug(style) { return String(style || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
-function pdfFile(id, style) { return `${id}-${styleSlug(style)}.pdf`; }
-function pdfLink(id, style) {
+// Versions: v1.0 files have no suffix (PR00055-vibrant.pdf); a revised recipe is saved next to it as PR00055-vibrant-v2.0.pdf.
+// Each order line remembers the version the customer bought, so its link opens that exact file.
+function verSuffix(version) { const v = String(version || '1.0'); return v === '1.0' ? '' : `-v${v}`; }
+function verTag(version) { const v = String(version || '1.0'); return v === '1.0' ? '' : ` <span class="ver">v${escapeHtml(v)}</span>`; }
+function pdfFile(id, style, version) { return `${id}-${styleSlug(style)}${verSuffix(version)}.pdf`; }
+function pdfLink(id, style, version) {
   if (!id || !style) return '';
-  const file = pdfFile(id, style);
+  const file = pdfFile(id, style, version);
   return `<a class="pdf" href="/print/${encodeURIComponent(file)}" title="Open ${escapeHtml(PRINT_DIR + '/' + file)}">PDF</a>`;
 }
 // Recipe cards also have a Chef Bio back for each style: <ID>-<style>-back.pdf (recipe boxes don't).
 // The print page (/print/<file>) has a Front / Back switch between the two.
 const CARD_STYLE_SLUGS = new Set(['classic', 'vibrant', 'fine-dining']);
-function backFile(id, style) { return `${id}-${styleSlug(style)}-back.pdf`; }
+function backFile(id, style, version) { return `${id}-${styleSlug(style)}${verSuffix(version)}-back.pdf`; }
 
 // An ID with a small copy-to-clipboard button next to it.
 function idTag(id) {
@@ -440,7 +444,7 @@ function orderCard(x, f) {
       : lineJobs.length ? lineJobs.map((j) => (copies ? `<div class="copy">Copy ${Number(j.copy_no)}</div>` : '') + jobRow(j, f)).join('')
       : cardsByHand ? handPill('Post by hand', 'Posted by hand')
       : '<div class="job"><span class="pill pill-pending">Waiting to print</span></div>';
-    return `<li><div class="iline"><span>${it.id ? idTag(it.id) : ''}${escapeHtml(it.style ? `${it.name} — ${it.style}` : it.name)}${pdfLink(it.id, it.style)}</span><b>× ${Number(it.qty)}</b></div>${printInfo}</li>`;
+    return `<li><div class="iline"><span>${it.id ? idTag(it.id) : ''}${escapeHtml(it.style ? `${it.name} — ${it.style}` : it.name)}${verTag(it.version)}${pdfLink(it.id, it.style, it.version)}</span><b>× ${Number(it.qty)}</b></div>${printInfo}</li>`;
   }).join('');
   const stripe = o.stripe_payment_intent
     ? `<a href="https://dashboard.stripe.com/test/payments/${encodeURIComponent(o.stripe_payment_intent)}" target="_blank" rel="noopener">View in Stripe ↗</a>` : '';
@@ -752,6 +756,7 @@ function shell(view, c, body) {
   .ref{display:inline-flex;align-items:center;gap:2px}
   .pdf{display:inline-block;margin-left:8px;padding:1px 7px;border:1px solid #d9cfbb;border-radius:5px;font-size:.72rem;font-weight:700;letter-spacing:.03em;color:#8A5A2B;text-decoration:none;vertical-align:1px}
   .pdf:hover{background:#8A5A2B;color:#fff;border-color:#8A5A2B}
+  .ver{display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;background:#efe6d3;color:#8A5A2B;font-size:.68rem;font-weight:700;vertical-align:1px}
   .pdfs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .pdfs .pdf{margin-left:0;font-weight:600;white-space:nowrap}
   .pdfs .lbl{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8a8f9b;align-self:center;margin-right:2px}
@@ -863,21 +868,21 @@ async function printFileNames(env, dirName = PRINT_DIR) {
 const UPCOMING_STYLES = { card: ['Chef Special'] };
 
 // One small tag per style: a link when the file exists, faded when it hasn't been added yet.
-function pdfTags(id, styles, files, label = '') {
+function pdfTags(id, styles, files, label = '', version = '1.0') {
   if (!styles || !styles.length) return '';
   return `<span class="pdfs${label ? ' g' : ''}">` + (label ? `<span class="lbl">${escapeHtml(label)}</span>` : '') + styles.map((st) => {
-    const file = pdfFile(id, st);
+    const file = pdfFile(id, st, version);
     if (files && !files.has(file)) return `<span class="pdf off" title="Not added yet: ${escapeHtml(PRINT_DIR + '/' + file)}">${escapeHtml(st)}</span>`;
     return `<a class="pdf" href="/print/${encodeURIComponent(file)}" title="Open ${escapeHtml(PRINT_DIR + '/' + file)}">${escapeHtml(st)}</a>`;
   }).join('') + `</span>`;
 }
 
 // High-res (bleed) tags for a recipe card: one per style whose front exists; faded if the high-res copy isn't added yet.
-function highTags(id, styles, files, highFiles) {
+function highTags(id, styles, files, highFiles, version = '1.0') {
   if (!styles || !styles.length) return '';
   // Same style columns as the Low-res row (Classic, Vibrant, Fine Dining, Chef Special), so each button sits under its twin.
   return `<span class="pdfs g"><span class="lbl">High-res</span>` + styles.map((st) => {
-    const file = pdfFile(id, st);
+    const file = pdfFile(id, st, version);
     const can = CARD_STYLE_SLUGS.has(styleSlug(st)) && (!highFiles || highFiles.has(file));
     if (!can) return `<span class="pdf off" title="Not added yet: ${escapeHtml(HIGH_DIR + '/' + file)}">${escapeHtml(st)}</span>`;
     return `<a class="pdf" href="/print/${encodeURIComponent(file)}?hr=1" title="Open ${escapeHtml(HIGH_DIR + '/' + file)}">${escapeHtml(st)}</a>`;
@@ -917,7 +922,7 @@ async function productsPage(env) {
       <div class="prow phead"><span>Hidden</span><span>ID</span><span>Product</span><span>Price</span><span>Sold</span></div>` +
       list.map((p) => `<div class="prow${p.hidden ? ' is-hidden' : ''}" data-q="${escapeHtml(`${p.id} ${p.name} ${chefId} ${chefName[chefId] || 'recipe boxes'}`.toLowerCase())}">
         <span class="hbox${p.hidden ? ' on' : ''}" role="img" aria-label="${p.hidden ? 'Hidden' : 'On site'}" title="${p.hidden ? 'Hidden from the website' : 'Showing on the website'}">${p.hidden ? '✓' : ''}</span>
-        ${idTag(p.id)}<span>${escapeHtml(p.name)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files, p.type === 'card' ? 'Low-res' : '')}${p.type === 'card' ? highTags(p.id, [...((cat.styles || {}).card || []), ...(UPCOMING_STYLES.card || []).filter((st) => !((cat.styles || {}).card || []).includes(st))], files, highFiles) : ''}</span><span>£${Number(p.price).toFixed(2)}</span>
+        ${idTag(p.id)}<span>${escapeHtml(p.name)}${verTag(p.version)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files, p.type === 'card' ? 'Low-res' : '', p.version)}${p.type === 'card' ? highTags(p.id, [...((cat.styles || {}).card || []), ...(UPCOMING_STYLES.card || []).filter((st) => !((cat.styles || {}).card || []).includes(st))], files, highFiles, p.version) : ''}</span><span>£${Number(p.price).toFixed(2)}</span>
         <span class="sold">${sold[p.id] ? `<b>${sold[p.id]} sold</b>` : '0 sold'}</span></div>`).join('') +
       `</section>`).join('') +
     `<script>
@@ -965,12 +970,12 @@ function printPage(file, high = false) {
   const f = escapeHtml(file);
   const q = high ? '?hr=1' : '';
   // recipe-card files get a Front / Back switch (<ID>-<style>.pdf  <->  <ID>-<style>-back.pdf); boxes have no back
-  const cm = file.match(/^(PR\d{5})-([a-z0-9]+(?:-[a-z0-9]+)*?)(-back)?\.pdf$/);
-  const isBack = !!(cm && cm[3]);
+  const cm = file.match(/^(PR\d{5})-([a-z0-9]+(?:-[a-z0-9]+)*?)((?:-v\d+\.\d+)?)(-back)?\.pdf$/);
+  const isBack = !!(cm && cm[4]);
   const sides = cm && CARD_STYLE_SLUGS.has(cm[2])
     ? `<div class="sides" role="group" aria-label="Card side">` +
-      `<a class="side${isBack ? '' : ' on'}" href="/print/${encodeURIComponent(`${cm[1]}-${cm[2]}.pdf`)}${q}" data-swap>Front</a>` +
-      `<a class="side${isBack ? ' on' : ''}" href="/print/${encodeURIComponent(`${cm[1]}-${cm[2]}-back.pdf`)}${q}" data-swap>Back</a></div>`
+      `<a class="side${isBack ? '' : ' on'}" href="/print/${encodeURIComponent(`${cm[1]}-${cm[2]}${cm[3]}.pdf`)}${q}" data-swap>Front</a>` +
+      `<a class="side${isBack ? ' on' : ''}" href="/print/${encodeURIComponent(`${cm[1]}-${cm[2]}${cm[3]}-back.pdf`)}${q}" data-swap>Back</a></div>`
     : '';
   const base = `/pdf/${encodeURIComponent(file)}`;
   const src = base + q;
@@ -1065,9 +1070,9 @@ export default {
     if (request.method === 'POST' && url.pathname === '/printjob') return printJobAction(request, env);
     if (request.method === 'GET' && url.pathname === '/refund') return refundPage(env, url);
     if (request.method === 'POST' && url.pathname === '/refund') return refundAction(request, env);
-    const pdf = url.pathname.match(/^\/pdf\/(PR\d{5}-[a-z0-9]+(?:-[a-z0-9]+)*\.pdf)$/);
+    const pdf = url.pathname.match(/^\/pdf\/(PR\d{5}-[a-z0-9]+(?:-[a-z0-9]+)*(?:-v\d+\.\d+)?(?:-back)?\.pdf)$/);
     if (request.method === 'GET' && pdf) return printPdf(env, pdf[1], url.searchParams.get('download') === '1', url.searchParams.get('hr') === '1');
-    const printView = url.pathname.match(/^\/print\/(PR\d{5}-[a-z0-9]+(?:-[a-z0-9]+)*\.pdf)$/);
+    const printView = url.pathname.match(/^\/print\/(PR\d{5}-[a-z0-9]+(?:-[a-z0-9]+)*(?:-v\d+\.\d+)?(?:-back)?\.pdf)$/);
     if (request.method === 'GET' && printView) return printPage(printView[1], url.searchParams.get('hr') === '1');
     if (request.method === 'GET' && url.pathname === '/report.xlsx') {
       const range = ['last', 'this', 'all'].includes(url.searchParams.get('range')) ? url.searchParams.get('range') : 'last';

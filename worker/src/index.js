@@ -121,7 +121,7 @@ async function handleCreateCheckoutSession(request, env) {
     if (!p || !styleOk || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_LINE) {
       return json({ error: `Unrecognised cart item: ${String(i?.id).slice(0, 40)}` }, 400);
     }
-    items.push({ id: p.id, name: p.name, style: i.style, chefId: p.chefId || null, chef: catalog.chefName[p.chefId] || null, price: p.price, qty });
+    items.push({ id: p.id, name: p.name, style: i.style, chefId: p.chefId || null, chef: catalog.chefName[p.chefId] || null, price: p.price, qty, version: String(p.version || '1.0') });
   }
 
   const postage = catalog.postage;
