@@ -699,6 +699,16 @@
         "vibrant": "images/PR00055-back-vibrant.jpg"
       },
       "hidden": false
+    },
+    {
+      "id": "PR00058",
+      "name": "Tasty Twinks",
+      "chefId": "CHEF00010",
+      "cuisine": "British",
+      "type": "card",
+      "price": 1.99,
+      "description": "Golden, springy sponge fingers, filled slowly until plump and full of cream. Best eaten with your hands. Napkins essential.",
+      "hidden": true
     }
   ]
 }
