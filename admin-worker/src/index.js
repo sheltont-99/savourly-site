@@ -985,10 +985,14 @@ function printPage(file, high = false) {
   .top{display:flex;align-items:center;gap:12px;max-width:900px;margin:0 auto}
   .back{font-size:1rem;font-weight:600;color:#8A5A2B;text-decoration:none;padding:8px 0;white-space:nowrap}
   .name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;color:#5b6475;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .btns{display:flex;flex-wrap:wrap;gap:6px;max-width:900px;margin:8px auto 0}
-  .btn{flex:0 0 auto;min-width:0;display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 14px;border-radius:7px;border:1px solid #d9cfbb;background:#fff;color:#20293a;font:inherit;font-weight:600;font-size:.8rem;text-decoration:none;cursor:pointer;white-space:nowrap}
-  .sides{display:flex;gap:6px;max-width:900px;margin:8px auto 0}
-  .side{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 14px;border-radius:7px;font-size:.8rem;border:1px solid #B9862B;color:#8A5A2B;text-decoration:none;font-weight:600;background:#fff}
+  /* the three rows of buttons form one tidy box: every row is the same width, buttons share it equally */
+  .ctl{max-width:900px;margin:8px auto 0}
+  .ctl > *{max-width:340px;margin:6px 0 0}
+  .ctl > :first-child{margin-top:0}
+  .btns{display:flex;gap:6px}
+  .btn{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 6px;border-radius:7px;border:1px solid #d9cfbb;background:#fff;color:#20293a;font:inherit;font-weight:600;font-size:.8rem;text-decoration:none;cursor:pointer;white-space:nowrap}
+  .sides{display:flex;gap:6px}
+  .side{flex:1 1 0;min-width:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 6px;border-radius:7px;font-size:.8rem;border:1px solid #B9862B;color:#8A5A2B;text-decoration:none;font-weight:600;background:#fff}
   .side.on{background:#B9862B;color:#fff}
   .btn.main{background:#20293a;border-color:#20293a;color:#fff}
   .btn[disabled]{opacity:.5}
@@ -1000,12 +1004,14 @@ function printPage(file, high = false) {
 </style></head><body>
 <header>
   <div class="top"><a class="back" id="back" href="/">← Back</a><span class="name">${f}${high ? ' · high-res' : ''}</span></div>
+  <div class="ctl">
   ${sides}
   ${res}
   <div class="btns">
     <button class="btn main" id="share" type="button" disabled>Loading…</button>
     <a class="btn" href="${dl}" download="${f}">Save</a>
     <a class="btn" href="${src}" target="_blank" rel="noopener">Open</a>
+  </div>
   </div>
   <div class="msg" id="msg" role="status"></div>
 </header>
