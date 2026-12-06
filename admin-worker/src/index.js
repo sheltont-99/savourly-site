@@ -28,6 +28,14 @@ function pdfLink(id, style) {
   const file = pdfFile(id, style);
   return `<a class="pdf" href="/print/${encodeURIComponent(file)}" title="Open ${escapeHtml(PRINT_DIR + '/' + file)}">PDF</a>`;
 }
+// Recipe cards also have a Chef Bio back for each style: <ID>-<style>-back.pdf (recipe boxes don't).
+const CARD_STYLE_SLUGS = new Set(['classic', 'vibrant', 'fine-dining']);
+function backFile(id, style) { return `${id}-${styleSlug(style)}-back.pdf`; }
+function backLink(id, style) {
+  if (!id || !style || !CARD_STYLE_SLUGS.has(styleSlug(style))) return '';
+  const file = backFile(id, style);
+  return `<a class="pdf" href="/print/${encodeURIComponent(file)}" title="Open ${escapeHtml(PRINT_DIR + '/' + file)}">Back</a>`;
+}
 
 // An ID with a small copy-to-clipboard button next to it.
 function idTag(id) {
@@ -433,7 +441,7 @@ function orderCard(x, f) {
       : lineJobs.length ? lineJobs.map((j) => (copies ? `<div class="copy">Copy ${Number(j.copy_no)}</div>` : '') + jobRow(j, f)).join('')
       : cardsByHand ? handPill('Post by hand', 'Posted by hand')
       : '<div class="job"><span class="pill pill-pending">Waiting to print</span></div>';
-    return `<li><div class="iline"><span>${it.id ? idTag(it.id) : ''}${escapeHtml(it.style ? `${it.name} — ${it.style}` : it.name)}${pdfLink(it.id, it.style)}</span><b>× ${Number(it.qty)}</b></div>${printInfo}</li>`;
+    return `<li><div class="iline"><span>${it.id ? idTag(it.id) : ''}${escapeHtml(it.style ? `${it.name} — ${it.style}` : it.name)}${pdfLink(it.id, it.style)}${backLink(it.id, it.style)}</span><b>× ${Number(it.qty)}</b></div>${printInfo}</li>`;
   }).join('');
   const stripe = o.stripe_payment_intent
     ? `<a href="https://dashboard.stripe.com/test/payments/${encodeURIComponent(o.stripe_payment_intent)}" target="_blank" rel="noopener">View in Stripe ↗</a>` : '';
@@ -862,6 +870,17 @@ function pdfTags(id, styles, files) {
   }).join('') + `</span>`;
 }
 
+// Chef Bio back tags for a recipe card: one per style whose front exists (faded if its back isn't added yet).
+function backTags(id, styles, files) {
+  const list = (styles || []).filter((st) => CARD_STYLE_SLUGS.has(styleSlug(st)) && (!files || files.has(pdfFile(id, st))));
+  if (!list.length) return '';
+  return `<span class="pdfs">` + list.map((st) => {
+    const file = backFile(id, st);
+    if (files && !files.has(file)) return `<span class="pdf off" title="Not added yet: ${escapeHtml(PRINT_DIR + '/' + file)}">${escapeHtml(st)} back</span>`;
+    return `<a class="pdf" href="/print/${encodeURIComponent(file)}" title="Open ${escapeHtml(PRINT_DIR + '/' + file)}">${escapeHtml(st)} back</a>`;
+  }).join('') + `</span>`;
+}
+
 async function productsPage(env) {
   const [catRes, c, soldRes, files] = await Promise.all([
     fetch(PRODUCTS_URL, { cf: { cacheTtl: 30, cacheEverything: true } }).catch(() => null),
@@ -894,7 +913,7 @@ async function productsPage(env) {
       <div class="prow phead"><span>Hidden</span><span>ID</span><span>Product</span><span>Price</span><span>Sold</span></div>` +
       list.map((p) => `<div class="prow${p.hidden ? ' is-hidden' : ''}" data-q="${escapeHtml(`${p.id} ${p.name} ${chefId} ${chefName[chefId] || 'recipe boxes'}`.toLowerCase())}">
         <span class="hbox${p.hidden ? ' on' : ''}" role="img" aria-label="${p.hidden ? 'Hidden' : 'On site'}" title="${p.hidden ? 'Hidden from the website' : 'Showing on the website'}">${p.hidden ? '✓' : ''}</span>
-        ${idTag(p.id)}<span>${escapeHtml(p.name)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files)}</span><span>£${Number(p.price).toFixed(2)}</span>
+        ${idTag(p.id)}<span>${escapeHtml(p.name)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files)}${p.type === 'card' ? backTags(p.id, (cat.styles || {}).card, files) : ''}</span><span>£${Number(p.price).toFixed(2)}</span>
         <span class="sold">${sold[p.id] ? `<b>${sold[p.id]} sold</b>` : '0 sold'}</span></div>`).join('') +
       `</section>`).join('') +
     `<script>
