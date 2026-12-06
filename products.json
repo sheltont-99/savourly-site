@@ -717,7 +717,7 @@
         "fine-dining": "images/PR00058-back-fine-dining.jpg",
         "vibrant": "images/PR00058-back-vibrant.jpg"
       },
-      "hidden": true
+      "hidden": false
     }
   ]
 }
