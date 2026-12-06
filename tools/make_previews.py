@@ -18,7 +18,7 @@ Needs `pdftoppm` (poppler-utils) and Pillow. Run from the savourly-site repo roo
 savourly-reports cloned next to it:
     python3 tools/make_previews.py [--force] [--pdf-dir ../savourly-reports/a5-recipes-low-res-files]
 """
-import json, os, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile
 
 from PIL import Image
 
@@ -36,12 +36,61 @@ def vs(p):
     return '' if v == '1.0' else f'-v{v}'
 
 
-def render(pdf, jpg):
+def steps_box(pdf):
+    """Where the recipe steps sit on page 1, in PDF points: (x0, y0, x1, y1, page width, page height), or None.
+    Found from the PDF's own text: the "STEPS" / "Method" heading, then the text below it in the same column."""
+    out = subprocess.run(['pdftotext', '-bbox', '-f', '1', '-l', '1', pdf, '-'], capture_output=True, text=True).stdout
+    pg = re.search(r'<page width="([\d.]+)" height="([\d.]+)"', out)
+    words = [(float(a), float(b), float(c), float(d), t) for a, b, c, d, t in
+             re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>', out)]
+    head = next((w for w in words if w[4].strip().lower() in ('steps', 'method')), None)
+    if not pg or not head:
+        return None
+    pw, ph = float(pg.group(1)), float(pg.group(2))
+    col = [w for w in words if w[0] >= head[0] - 30 and w[1] > head[3] and w[1] < ph * 0.893]  # above the tick-box row / footer
+    if not col:
+        return None
+    return (min(w[0] for w in col), min(w[1] for w in col), max(w[2] for w in col), max(w[3] for w in col), pw, ph)
+
+
+def dot_steps(im, box):
+    """Cover the steps with a pattern of small blurred dots (the recipe can't be read from the public preview)."""
+    from PIL import ImageDraw, ImageFilter
+    x0, y0, x1, y1, pw, ph = box
+    k = im.width / pw
+    pad = 4
+    bx = (int(x0 * k) - pad, int(y0 * k) - pad, int(x1 * k) + pad, int(y1 * k) + pad)
+    sc = im.width / 720
+    r, gap = 5 * sc, 3 * sc
+    blurred = im.filter(ImageFilter.GaussianBlur(4 * sc))
+    m = Image.new('L', im.size, 0)
+    d = ImageDraw.Draw(m)
+    step, row, y = 2 * r + gap, 0, bx[1]
+    while y < bx[3] + r:
+        x = bx[0] + (step / 2 if row % 2 else 0)
+        while x < bx[2] + r:
+            d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+            x += step
+        y += step * 0.87
+        row += 1
+    clip = Image.new('L', im.size, 0)
+    ImageDraw.Draw(clip).rectangle(bx, fill=255)
+    m = Image.composite(m, Image.new('L', im.size, 0), clip).filter(ImageFilter.GaussianBlur(0.9 * sc))
+    return Image.composite(blurred, im, m)
+
+
+def render(pdf, jpg, steps_dots=False):
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(['pdftoppm', '-f', '1', '-l', '1', '-r', '150', '-png', pdf, os.path.join(tmp, 'p')], check=True)
         page = next(os.path.join(tmp, n) for n in sorted(os.listdir(tmp)) if n.endswith('.png'))
         im = Image.open(page).convert('RGB')
         im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
+        if steps_dots:
+            box = steps_box(pdf)
+            if box:
+                im = dot_steps(im, box)
+            else:
+                print(f"  NOTE: couldn't find the steps on {os.path.basename(pdf)}, so {jpg} has no dots over them")
         im.save(jpg, 'JPEG', quality=85, optimize=True, progressive=True)
 
 
@@ -67,7 +116,7 @@ def main():
         jpg = f"images/{p['id']}-preview.jpg"
         if os.path.exists(pdf):
             if stale(pdf, jpg):
-                render(pdf, jpg)
+                render(pdf, jpg, steps_dots=True)
                 made.append(jpg)
             if p.get('preview') != jpg:
                 p['preview'] = jpg
@@ -78,7 +127,7 @@ def main():
             jpg = f"images/{p['id']}-preview-{st}.jpg"
             if os.path.exists(pdf):
                 if stale(pdf, jpg):
-                    render(pdf, jpg)
+                    render(pdf, jpg, steps_dots=True)
                     made.append(jpg)
                 previews[st] = jpg
         backs = {}
