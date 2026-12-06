@@ -149,6 +149,10 @@
       "previews": {
         "vibrant": "images/PR00007-preview-vibrant.jpg"
       },
+      "backs": {
+        "fine-dining": "images/PR00007-back-fine-dining.jpg",
+        "vibrant": "images/PR00007-back-vibrant.jpg"
+      },
       "hidden": false
     },
     {
@@ -163,6 +167,10 @@
       "preview": "images/PR00057-preview.jpg",
       "previews": {
         "vibrant": "images/PR00057-preview-vibrant.jpg"
+      },
+      "backs": {
+        "fine-dining": "images/PR00057-back-fine-dining.jpg",
+        "vibrant": "images/PR00057-back-vibrant.jpg"
       },
       "hidden": false
     },
@@ -629,6 +637,10 @@
       "previews": {
         "vibrant": "images/PR00053-preview-vibrant.jpg"
       },
+      "backs": {
+        "fine-dining": "images/PR00053-back-fine-dining.jpg",
+        "vibrant": "images/PR00053-back-vibrant.jpg"
+      },
       "hidden": false
     },
     {
@@ -643,6 +655,10 @@
       "preview": "images/PR00054-preview.jpg",
       "previews": {
         "vibrant": "images/PR00054-preview-vibrant.jpg"
+      },
+      "backs": {
+        "fine-dining": "images/PR00054-back-fine-dining.jpg",
+        "vibrant": "images/PR00054-back-vibrant.jpg"
       },
       "hidden": false
     },
@@ -659,6 +675,10 @@
       "previews": {
         "vibrant": "images/PR00056-preview-vibrant.jpg"
       },
+      "backs": {
+        "fine-dining": "images/PR00056-back-fine-dining.jpg",
+        "vibrant": "images/PR00056-back-vibrant.jpg"
+      },
       "hidden": false
     },
     {
@@ -673,6 +693,10 @@
       "preview": "images/PR00055-preview.jpg",
       "previews": {
         "vibrant": "images/PR00055-preview-vibrant.jpg"
+      },
+      "backs": {
+        "fine-dining": "images/PR00055-back-fine-dining.jpg",
+        "vibrant": "images/PR00055-back-vibrant.jpg"
       },
       "hidden": false
     }

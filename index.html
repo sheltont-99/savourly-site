@@ -138,6 +138,11 @@
   .mock-full .mock-enlarge svg{width:14px;height:14px;stroke:var(--gold);}
   .mock-full .mock-enlarge:hover{background:#fff;border-color:var(--gold);}
 
+  /* Front / Back switch under the card picture */
+  .side-toggle{display:flex;justify-content:center;gap:6px;margin:2px 0 14px;}
+  .side-toggle button{all:unset;cursor:pointer;padding:6px 18px;border-radius:999px;border:1px solid rgba(185,134,43,0.55);color:var(--gold);font-family:'Work Sans',sans-serif;font-size:0.82rem;font-weight:500;}
+  .side-toggle button[aria-pressed="true"]{background:var(--gold);color:#FFFDF7;border-color:var(--gold);}
+  .side-toggle button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
   .zoom-overlay{
     display:none;position:fixed;inset:0;z-index:60;
     background:rgba(15,20,29,0.72);backdrop-filter:blur(3px);
@@ -1116,7 +1121,8 @@
       : (CARD_ART[k % CARD_ART.length] || '');
     return '<div class="card c' + ((k % 7) + 1) + '"' + (chef ? ' data-chef-slug="' + chef.slug + '"' : '') + ' data-id="' + esc(p.id) + '" data-price="' + p.price.toFixed(2) + '"' +
         (p.preview ? ' data-preview="' + esc(p.preview) + '"' : '') +
-        (p.previews ? ' data-previews="' + esc(JSON.stringify(p.previews)) + '"' : '') + '>' +
+        (p.previews ? ' data-previews="' + esc(JSON.stringify(p.previews)) + '"' : '') +
+        (p.backs ? ' data-backs="' + esc(JSON.stringify(p.backs)) + '"' : '') + '>' +
       '<div class="card-art' + (p.thumbnail ? ' photo-art' : '') + '"><span class="num">' + String(k + 1).padStart(2, '0') + '</span>' + art + '</div>' +
       '<div class="card-body">' + (chef ? chefLineHTML(chef) : '') + '<h3>' + esc(p.name) + '</h3><p class="desc">' + esc(p.description || '') + '</p>' +
       '<div class="card-foot"><span class="price">£' + p.price.toFixed(2) + '</span><span class="view-cta">Choose style →</span></div></div>' +
@@ -1129,6 +1135,7 @@
     if(!card) return;
     let extra = [];
     try { extra = Object.values(JSON.parse(card.dataset.previews || '{}')); } catch(e){}
+    try { extra = extra.concat(Object.values(JSON.parse(card.dataset.backs || '{}'))); } catch(e){}
     [card.dataset.preview, ...extra].forEach(src => {
       if(!src || warmed.has(src)) return;
       warmed.add(src);
@@ -1350,8 +1357,16 @@
     let stylePreviews = {};
     try { stylePreviews = JSON.parse(card.dataset.previews || '{}'); } catch(e){}
     const STYLE_SLUG = {classic:'classic', vibrant:'vibrant', fine:'fine-dining'};
+    // Chef Bio back of each style (products.json "backs", keyed by style slug); only some styles may have one.
+    let styleBacks = {};
+    try { styleBacks = JSON.parse(card.dataset.backs || '{}'); } catch(e){}
+    // like the front, a style without its own back shows the main (Fine Dining) one
+    const backFor = id => (isBox ? null : styleBacks[STYLE_SLUG[id]] || styleBacks['fine-dining'] || null);
+    let side = 'front';
     const previewFor = id => (styleSet.find(s => s.id === id) || {}).img || stylePreviews[STYLE_SLUG[id]] || cardPreviewImg;
-    const mediaFor = id => previewFor(id)
+    const mediaFor = id => (side === 'back' && backFor(id))
+      ? '<img class="mock-photo" src="' + esc(backFor(id)) + '" alt="Back of the card: about the chef">'
+      : previewFor(id)
       ? '<img class="mock-photo" src="' + esc(previewFor(id)) + '" alt=""' + (isBox ? ' style="object-position:center"' : '') + '>'
       : (photoEl && !isBox
         ? '<img class="mock-photo" src="' + photoEl.src + '" alt="">'
@@ -1363,6 +1378,7 @@
 
     function draw(){
       const styleName = styleSet.find(s => s.id === selected).name;
+      if(!backFor(selected)) side = 'front';
       const media = mediaFor(selected);
       productBody.innerHTML = chefLine +
         '<h3>' + name + '</h3>' +
@@ -1374,6 +1390,12 @@
             '<svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/></svg>' + (isBox ? '' : '<span>Zoom in to read</span>') +
           '</button>' +
         '</div>' +
+        (backFor(selected)
+          ? '<div class="side-toggle" role="group" aria-label="Card side">' +
+              '<button type="button" data-side="front" aria-pressed="' + (side === 'front') + '">Front</button>' +
+              '<button type="button" data-side="back" aria-pressed="' + (side === 'back') + '">Back</button>' +
+            '</div>'
+          : '') +
         '<div class="style-label">' + (isBox ? 'Choose a box style' : 'Choose a card style') + '</div>' +
         '<div class="style-grid">' +
           styleSet.map(s =>
@@ -1393,6 +1415,9 @@
       });
       const linkBtn = document.getElementById('productLink');
       if(linkBtn) linkBtn.addEventListener('click', shareCard);
+      productBody.querySelectorAll('.side-toggle button').forEach(btn => {
+        btn.addEventListener('click', e => { e.stopPropagation(); side = btn.dataset.side; draw(); });
+      });
       productBody.querySelectorAll('.style-option').forEach(btn => {
         btn.addEventListener('click', () => { selected = btn.dataset.style; draw(); });
       });

@@ -6,6 +6,10 @@ Other card styles get their own preview when their PDF exists: images/<ID>-previ
 listed under "previews" in products.json (e.g. {"vibrant": "images/PR00053-preview-vibrant.jpg"}); the
 style picker shows it when that style is chosen, and falls back to the main preview otherwise.
 
+The Chef Bio back of each style (<ID>-<style-slug>-back.pdf) becomes images/<ID>-back-<style-slug>.jpg and is
+listed under "backs" in products.json (e.g. {"fine-dining": "images/PR00055-back-fine-dining.jpg"}); the pop-up
+shows a Front / Back switch for the styles that have one.
+
 Print PDFs are private: they live in the private repo savourly-reports, folder a5-recipes-low-res-files/.
 For every product in products.json that has <pdf-dir>/<ID>-fine-dining.pdf, render page 1
 to images/<ID>-preview.jpg (720px wide, public) and set "preview" in products.json.
@@ -71,11 +75,23 @@ def main():
                     render(pdf, jpg)
                     made.append(jpg)
                 previews[st] = jpg
+        backs = {}
+        for st in [SOURCE_STYLE] + other_styles:
+            pdf = os.path.join(src, f"{p['id']}-{st}-back.pdf")
+            jpg = f"images/{p['id']}-back-{st}.jpg"
+            if os.path.exists(pdf):
+                if stale(pdf, jpg):
+                    render(pdf, jpg)
+                    made.append(jpg)
+                backs[st] = jpg
+        if backs and p.get('backs') != backs:
+            p['backs'] = backs
+            changed = True
         if previews and p.get('previews') != previews:
             p['previews'] = previews
             changed = True
     if changed:
-        order = ['id', 'name', 'chefId', 'type', 'price', 'description', 'thumbnail', 'preview', 'previews', 'hidden']
+        order = ['id', 'name', 'chefId', 'cuisine', 'type', 'price', 'description', 'thumbnail', 'preview', 'previews', 'backs', 'hidden']
         cat['products'] = [{k: p[k] for k in order if k in p} | {k: v for k, v in p.items() if k not in order} for p in cat['products']]
         with open('products.json', 'w', encoding='utf-8') as f:
             json.dump(cat, f, indent=2, ensure_ascii=False)
