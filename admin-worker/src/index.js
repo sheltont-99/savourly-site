@@ -29,13 +29,9 @@ function pdfLink(id, style) {
   return `<a class="pdf" href="/print/${encodeURIComponent(file)}" title="Open ${escapeHtml(PRINT_DIR + '/' + file)}">PDF</a>`;
 }
 // Recipe cards also have a Chef Bio back for each style: <ID>-<style>-back.pdf (recipe boxes don't).
+// The print page (/print/<file>) has a Front / Back switch between the two.
 const CARD_STYLE_SLUGS = new Set(['classic', 'vibrant', 'fine-dining']);
 function backFile(id, style) { return `${id}-${styleSlug(style)}-back.pdf`; }
-function backLink(id, style) {
-  if (!id || !style || !CARD_STYLE_SLUGS.has(styleSlug(style))) return '';
-  const file = backFile(id, style);
-  return `<a class="pdf" href="/print/${encodeURIComponent(file)}" title="Open ${escapeHtml(PRINT_DIR + '/' + file)}">Back</a>`;
-}
 
 // An ID with a small copy-to-clipboard button next to it.
 function idTag(id) {
@@ -441,7 +437,7 @@ function orderCard(x, f) {
       : lineJobs.length ? lineJobs.map((j) => (copies ? `<div class="copy">Copy ${Number(j.copy_no)}</div>` : '') + jobRow(j, f)).join('')
       : cardsByHand ? handPill('Post by hand', 'Posted by hand')
       : '<div class="job"><span class="pill pill-pending">Waiting to print</span></div>';
-    return `<li><div class="iline"><span>${it.id ? idTag(it.id) : ''}${escapeHtml(it.style ? `${it.name} — ${it.style}` : it.name)}${pdfLink(it.id, it.style)}${backLink(it.id, it.style)}</span><b>× ${Number(it.qty)}</b></div>${printInfo}</li>`;
+    return `<li><div class="iline"><span>${it.id ? idTag(it.id) : ''}${escapeHtml(it.style ? `${it.name} — ${it.style}` : it.name)}${pdfLink(it.id, it.style)}</span><b>× ${Number(it.qty)}</b></div>${printInfo}</li>`;
   }).join('');
   const stripe = o.stripe_payment_intent
     ? `<a href="https://dashboard.stripe.com/test/payments/${encodeURIComponent(o.stripe_payment_intent)}" target="_blank" rel="noopener">View in Stripe ↗</a>` : '';
@@ -870,17 +866,6 @@ function pdfTags(id, styles, files) {
   }).join('') + `</span>`;
 }
 
-// Chef Bio back tags for a recipe card: one per style whose front exists (faded if its back isn't added yet).
-function backTags(id, styles, files) {
-  const list = (styles || []).filter((st) => CARD_STYLE_SLUGS.has(styleSlug(st)) && (!files || files.has(pdfFile(id, st))));
-  if (!list.length) return '';
-  return `<span class="pdfs">` + list.map((st) => {
-    const file = backFile(id, st);
-    if (files && !files.has(file)) return `<span class="pdf off" title="Not added yet: ${escapeHtml(PRINT_DIR + '/' + file)}">${escapeHtml(st)} back</span>`;
-    return `<a class="pdf" href="/print/${encodeURIComponent(file)}" title="Open ${escapeHtml(PRINT_DIR + '/' + file)}">${escapeHtml(st)} back</a>`;
-  }).join('') + `</span>`;
-}
-
 async function productsPage(env) {
   const [catRes, c, soldRes, files] = await Promise.all([
     fetch(PRODUCTS_URL, { cf: { cacheTtl: 30, cacheEverything: true } }).catch(() => null),
@@ -913,7 +898,7 @@ async function productsPage(env) {
       <div class="prow phead"><span>Hidden</span><span>ID</span><span>Product</span><span>Price</span><span>Sold</span></div>` +
       list.map((p) => `<div class="prow${p.hidden ? ' is-hidden' : ''}" data-q="${escapeHtml(`${p.id} ${p.name} ${chefId} ${chefName[chefId] || 'recipe boxes'}`.toLowerCase())}">
         <span class="hbox${p.hidden ? ' on' : ''}" role="img" aria-label="${p.hidden ? 'Hidden' : 'On site'}" title="${p.hidden ? 'Hidden from the website' : 'Showing on the website'}">${p.hidden ? '✓' : ''}</span>
-        ${idTag(p.id)}<span>${escapeHtml(p.name)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files)}${p.type === 'card' ? backTags(p.id, (cat.styles || {}).card, files) : ''}</span><span>£${Number(p.price).toFixed(2)}</span>
+        ${idTag(p.id)}<span>${escapeHtml(p.name)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files)}</span><span>£${Number(p.price).toFixed(2)}</span>
         <span class="sold">${sold[p.id] ? `<b>${sold[p.id]} sold</b>` : '0 sold'}</span></div>`).join('') +
       `</section>`).join('') +
     `<script>
@@ -958,6 +943,14 @@ async function printPdf(env, file, download) {
 // Share / Print uses the phone's own share sheet (which includes Print); computers print the preview instead.
 function printPage(file) {
   const f = escapeHtml(file);
+  // recipe-card files get a Front / Back switch (<ID>-<style>.pdf  <->  <ID>-<style>-back.pdf); boxes have no back
+  const cm = file.match(/^(PR\d{5})-([a-z0-9]+(?:-[a-z0-9]+)*?)(-back)?\.pdf$/);
+  const isBack = !!(cm && cm[3]);
+  const sides = cm && CARD_STYLE_SLUGS.has(cm[2])
+    ? `<div class="sides" role="group" aria-label="Card side">` +
+      `<a class="side${isBack ? '' : ' on'}" href="/print/${encodeURIComponent(`${cm[1]}-${cm[2]}.pdf`)}" data-swap>Front</a>` +
+      `<a class="side${isBack ? ' on' : ''}" href="/print/${encodeURIComponent(`${cm[1]}-${cm[2]}-back.pdf`)}" data-swap>Back</a></div>`
+    : '';
   const src = `/pdf/${encodeURIComponent(file)}`;
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${f} · Savourly</title>
@@ -970,6 +963,9 @@ function printPage(file) {
   .name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;color:#5b6475;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .btns{display:flex;flex-wrap:wrap;gap:8px;max-width:900px;margin:10px auto 0}
   .btn{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid #d9cfbb;background:#fff;color:#20293a;font:inherit;font-weight:600;font-size:.95rem;text-decoration:none;cursor:pointer;white-space:nowrap}
+  .sides{display:flex;gap:8px;max-width:900px;margin:10px auto 0}
+  .side{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;border:1px solid #B9862B;color:#8A5A2B;text-decoration:none;font-weight:600;background:#fff}
+  .side.on{background:#B9862B;color:#fff}
   .btn.main{background:#20293a;border-color:#20293a;color:#fff}
   .btn[disabled]{opacity:.5}
   .msg{max-width:900px;margin:8px auto 0;font-size:.9rem;color:#8a2b2b;min-height:0}
@@ -980,6 +976,7 @@ function printPage(file) {
 </style></head><body>
 <header>
   <div class="top"><a class="back" id="back" href="/">← Back</a><span class="name">${f}</span></div>
+  ${sides}
   <div class="btns">
     <button class="btn main" id="share" type="button" disabled>Loading…</button>
     <a class="btn" href="${src}?download=1" download="${f}">Save</a>
@@ -997,6 +994,8 @@ function printPage(file) {
   document.getElementById('back').addEventListener('click', (e) => {
     if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) { e.preventDefault(); history.back(); }
   });
+  // Front / Back swaps the page in place, so the Back button above still returns to the order log or products list
+  document.querySelectorAll('a[data-swap]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); location.replace(a.href); }));
   let pdfFile = null;
   // Fetch the file up front: phones only open the share sheet straight from a tap, with no waiting in between.
   fetch(SRC, { credentials: 'same-origin' }).then(async (r) => {
