@@ -861,9 +861,9 @@ async function printFileNames(env, dirName = PRINT_DIR) {
 const UPCOMING_STYLES = { card: ['Chef Special'] };
 
 // One small tag per style: a link when the file exists, faded when it hasn't been added yet.
-function pdfTags(id, styles, files) {
+function pdfTags(id, styles, files, label = '') {
   if (!styles || !styles.length) return '';
-  return `<span class="pdfs">` + styles.map((st) => {
+  return `<span class="pdfs">` + (label ? `<span class="lbl">${escapeHtml(label)}</span>` : '') + styles.map((st) => {
     const file = pdfFile(id, st);
     if (files && !files.has(file)) return `<span class="pdf off" title="Not added yet: ${escapeHtml(PRINT_DIR + '/' + file)}">${escapeHtml(st)}</span>`;
     return `<a class="pdf" href="/print/${encodeURIComponent(file)}" title="Open ${escapeHtml(PRINT_DIR + '/' + file)}">${escapeHtml(st)}</a>`;
@@ -914,7 +914,7 @@ async function productsPage(env) {
       <div class="prow phead"><span>Hidden</span><span>ID</span><span>Product</span><span>Price</span><span>Sold</span></div>` +
       list.map((p) => `<div class="prow${p.hidden ? ' is-hidden' : ''}" data-q="${escapeHtml(`${p.id} ${p.name} ${chefId} ${chefName[chefId] || 'recipe boxes'}`.toLowerCase())}">
         <span class="hbox${p.hidden ? ' on' : ''}" role="img" aria-label="${p.hidden ? 'Hidden' : 'On site'}" title="${p.hidden ? 'Hidden from the website' : 'Showing on the website'}">${p.hidden ? '✓' : ''}</span>
-        ${idTag(p.id)}<span>${escapeHtml(p.name)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files)}${p.type === 'card' ? highTags(p.id, (cat.styles || {}).card, files, highFiles) : ''}</span><span>£${Number(p.price).toFixed(2)}</span>
+        ${idTag(p.id)}<span>${escapeHtml(p.name)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files, p.type === 'card' ? 'Low-res' : '')}${p.type === 'card' ? highTags(p.id, (cat.styles || {}).card, files, highFiles) : ''}</span><span>£${Number(p.price).toFixed(2)}</span>
         <span class="sold">${sold[p.id] ? `<b>${sold[p.id]} sold</b>` : '0 sold'}</span></div>`).join('') +
       `</section>`).join('') +
     `<script>
@@ -985,12 +985,11 @@ function printPage(file, high = false) {
   .top{display:flex;align-items:center;gap:12px;max-width:900px;margin:0 auto}
   .back{font-size:1rem;font-weight:600;color:#8A5A2B;text-decoration:none;padding:8px 0;white-space:nowrap}
   .name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;color:#5b6475;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .btns{display:flex;flex-wrap:wrap;gap:8px;max-width:900px;margin:10px auto 0}
-  .btn{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid #d9cfbb;background:#fff;color:#20293a;font:inherit;font-weight:600;font-size:.95rem;text-decoration:none;cursor:pointer;white-space:nowrap}
-  .sides{display:flex;gap:8px;max-width:900px;margin:10px auto 0}
-  .side{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;border:1px solid #B9862B;color:#8A5A2B;text-decoration:none;font-weight:600;background:#fff}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;max-width:900px;margin:8px auto 0}
+  .btn{flex:0 0 auto;min-width:0;display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 14px;border-radius:7px;border:1px solid #d9cfbb;background:#fff;color:#20293a;font:inherit;font-weight:600;font-size:.8rem;text-decoration:none;cursor:pointer;white-space:nowrap}
+  .sides{display:flex;gap:6px;max-width:900px;margin:8px auto 0}
+  .side{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 14px;border-radius:7px;font-size:.8rem;border:1px solid #B9862B;color:#8A5A2B;text-decoration:none;font-weight:600;background:#fff}
   .side.on{background:#B9862B;color:#fff}
-  .sides.res .side{min-height:38px;font-size:.9rem}
   .btn.main{background:#20293a;border-color:#20293a;color:#fff}
   .btn[disabled]{opacity:.5}
   .msg{max-width:900px;margin:8px auto 0;font-size:.9rem;color:#8a2b2b;min-height:0}
