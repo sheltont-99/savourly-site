@@ -153,6 +153,8 @@ The key lives in your GitHub **account** settings, not the repo's settings.
 
 ## Printing with Stannp
 
+> **Update:** Savourly no longer prints with Stannp. Cards (front and back) are now printed by another provider, so the Stannp section below is historical until the print Worker is retired or replaced. The Chef Bio back design is the same for every recipe: centred portrait, gold "Chef Bio" (Fraunces italic), chef name and bio in Inter 11.25 pt, a QR code to the chef's page (`savourlyco.com/#chef/<slug>`) and a "Savourly" footer (`card-maker/extras.py`). Because backs are now printed, a changed back on an existing recipe should be a new version (`--version`).
+
 Paid recipe cards are printed and posted by **Stannp** (A5 enveloped postcards, 350gsm uncoated, one card per envelope). The plan and costs are in the *Savourly × Stannp Build Spec* doc. Recipe boxes are not sent; they're still posted by hand.
 
 **How it works.** Every 5 minutes savourly-print looks for orders paid since printing was set up, makes one job per card copy (3 copies = 3 jobs), and sends each to Stannp with the private print PDF (`savourly-reports/a5-recipes-low-res-files/<ID>-<style>.pdf`, read with its own read-only `GITHUB_TOKEN`) and the customer's address. Stannp then reports printing → posted → delivered back to it. Everything shows against each order on the admin **Orders** tab.
