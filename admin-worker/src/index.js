@@ -21,6 +21,9 @@ function escapeHtml(s) {
 // Links in the page go to /print/<file> first: a small page with Back, Share / Print, Save and Open buttons,
 // because phone browsers often show a bare PDF with no toolbar and no way to share or print it.
 const PRINT_DIR = 'a5-recipes-low-res-files';
+// The print-shop versions (A5 + 3 mm bleed) live next to them in the same private repo. Only this page reads them:
+// /print/<file>?hr=1 and /pdf/<file>?hr=1 open the high-res copy of a file.
+const HIGH_DIR = 'a5-recipes-high-res-files';
 function styleSlug(style) { return String(style || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 function pdfFile(id, style) { return `${id}-${styleSlug(style)}.pdf`; }
 function pdfLink(id, style) {
@@ -751,6 +754,7 @@ function shell(view, c, body) {
   .pdf:hover{background:#8A5A2B;color:#fff;border-color:#8A5A2B}
   .pdfs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .pdfs .pdf{margin-left:0;font-weight:600;white-space:nowrap}
+  .pdfs .lbl{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8a8f9b;align-self:center;margin-right:2px}
   .pdf.off{color:#b8b0a2;border-style:dashed;cursor:default}
   .pdf.off:hover{background:none;color:#b8b0a2;border-color:#d9cfbb}
   .group h2{display:flex;align-items:center;gap:10px}
@@ -839,12 +843,12 @@ function shell(view, c, body) {
 }
 
 // Names of the files in a5-recipes-low-res-files/ (a Set), or null if they can't be listed (no token / GitHub error).
-async function printFileNames(env) {
+async function printFileNames(env, dirName = PRINT_DIR) {
   if (!env.GITHUB_TOKEN) return null;
   try {
     const root = await gh(env, '/contents/');
     if (!root.ok) return null;
-    const dir = (await root.json()).find((e) => e.name === PRINT_DIR && e.type === 'dir');
+    const dir = (await root.json()).find((e) => e.name === dirName && e.type === 'dir');
     if (!dir) return new Set();
     const tree = await gh(env, `/git/trees/${dir.sha}`);
     if (!tree.ok) return null;
@@ -866,8 +870,19 @@ function pdfTags(id, styles, files) {
   }).join('') + `</span>`;
 }
 
+// High-res (bleed) tags for a recipe card: one per style whose front exists; faded if the high-res copy isn't added yet.
+function highTags(id, styles, files, highFiles) {
+  const list = (styles || []).filter((st) => CARD_STYLE_SLUGS.has(styleSlug(st)) && (!files || files.has(pdfFile(id, st))));
+  if (!list.length) return '';
+  return `<span class="pdfs"><span class="lbl">High-res</span>` + list.map((st) => {
+    const file = pdfFile(id, st);
+    if (highFiles && !highFiles.has(file)) return `<span class="pdf off" title="Not added yet: ${escapeHtml(HIGH_DIR + '/' + file)}">${escapeHtml(st)}</span>`;
+    return `<a class="pdf" href="/print/${encodeURIComponent(file)}?hr=1" title="Open ${escapeHtml(HIGH_DIR + '/' + file)}">${escapeHtml(st)}</a>`;
+  }).join('') + `</span>`;
+}
+
 async function productsPage(env) {
-  const [catRes, c, soldRes, files] = await Promise.all([
+  const [catRes, c, soldRes, files, highFiles] = await Promise.all([
     fetch(PRODUCTS_URL, { cf: { cacheTtl: 30, cacheEverything: true } }).catch(() => null),
     counts(env),
     env.DB.prepare(
@@ -875,6 +890,7 @@ async function productsPage(env) {
        FROM orders o, json_each(o.items_json) j WHERE o.status='paid' GROUP BY 1`
     ).all(),
     printFileNames(env),
+    printFileNames(env, HIGH_DIR),
   ]);
   if (!catRes || !catRes.ok) return shell('products', c, '<div class="empty">Could not load the product list.</div>');
   const cat = await catRes.json();
@@ -898,7 +914,7 @@ async function productsPage(env) {
       <div class="prow phead"><span>Hidden</span><span>ID</span><span>Product</span><span>Price</span><span>Sold</span></div>` +
       list.map((p) => `<div class="prow${p.hidden ? ' is-hidden' : ''}" data-q="${escapeHtml(`${p.id} ${p.name} ${chefId} ${chefName[chefId] || 'recipe boxes'}`.toLowerCase())}">
         <span class="hbox${p.hidden ? ' on' : ''}" role="img" aria-label="${p.hidden ? 'Hidden' : 'On site'}" title="${p.hidden ? 'Hidden from the website' : 'Showing on the website'}">${p.hidden ? '✓' : ''}</span>
-        ${idTag(p.id)}<span>${escapeHtml(p.name)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files)}</span><span>£${Number(p.price).toFixed(2)}</span>
+        ${idTag(p.id)}<span>${escapeHtml(p.name)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files)}${p.type === 'card' ? highTags(p.id, (cat.styles || {}).card, files, highFiles) : ''}</span><span>£${Number(p.price).toFixed(2)}</span>
         <span class="sold">${sold[p.id] ? `<b>${sold[p.id]} sold</b>` : '0 sold'}</span></div>`).join('') +
       `</section>`).join('') +
     `<script>
@@ -925,11 +941,12 @@ async function setPosted(request, env, posted) {
 }
 
 // Streams a print PDF from the private repo. Only reachable through Cloudflare Access (see fetch()).
-async function printPdf(env, file, download) {
+async function printPdf(env, file, download, high = false) {
+  const dir = high ? HIGH_DIR : PRINT_DIR;
   const note = (title, msg, status) => new Response(`<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)}</title><body style="font:16px system-ui;padding:2rem;max-width:40rem"><h1 style="font-size:1.2rem">${escapeHtml(title)}</h1><p>${msg}</p></body>`, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   if (!env.GITHUB_TOKEN) return note('PDFs not set up', 'This page needs the <b>GITHUB_TOKEN</b> secret (the same one the weekly report uses) to open print files.', 503);
-  const res = await gh(env, `/contents/${PRINT_DIR}/${file}`, { headers: { Accept: 'application/vnd.github.raw' } });
-  if (res.status === 404) return note('Print file not added yet', `There's no <b>${escapeHtml(PRINT_DIR + '/' + file)}</b> in the private ${escapeHtml(REPORTS_REPO)} repo yet. Send it to Claude with the product ID and style.`, 404);
+  const res = await gh(env, `/contents/${dir}/${file}`, { headers: { Accept: 'application/vnd.github.raw' } });
+  if (res.status === 404) return note('Print file not added yet', `There's no <b>${escapeHtml(dir + '/' + file)}</b> in the private ${escapeHtml(REPORTS_REPO)} repo yet. Send it to Claude with the product ID and style.`, 404);
   if (!res.ok) return note("Couldn't open the print file", `GitHub said ${res.status}. Check the GITHUB_TOKEN secret still works and can read ${escapeHtml(REPORTS_REPO)}.`, 502);
   return new Response(res.body, { headers: {
     'content-type': 'application/pdf',
@@ -941,17 +958,24 @@ async function printPdf(env, file, download) {
 
 // The page a PDF link opens: big phone-friendly buttons around the file.
 // Share / Print uses the phone's own share sheet (which includes Print); computers print the preview instead.
-function printPage(file) {
+function printPage(file, high = false) {
   const f = escapeHtml(file);
+  const q = high ? '?hr=1' : '';
   // recipe-card files get a Front / Back switch (<ID>-<style>.pdf  <->  <ID>-<style>-back.pdf); boxes have no back
   const cm = file.match(/^(PR\d{5})-([a-z0-9]+(?:-[a-z0-9]+)*?)(-back)?\.pdf$/);
   const isBack = !!(cm && cm[3]);
   const sides = cm && CARD_STYLE_SLUGS.has(cm[2])
     ? `<div class="sides" role="group" aria-label="Card side">` +
-      `<a class="side${isBack ? '' : ' on'}" href="/print/${encodeURIComponent(`${cm[1]}-${cm[2]}.pdf`)}" data-swap>Front</a>` +
-      `<a class="side${isBack ? ' on' : ''}" href="/print/${encodeURIComponent(`${cm[1]}-${cm[2]}-back.pdf`)}" data-swap>Back</a></div>`
+      `<a class="side${isBack ? '' : ' on'}" href="/print/${encodeURIComponent(`${cm[1]}-${cm[2]}.pdf`)}${q}" data-swap>Front</a>` +
+      `<a class="side${isBack ? ' on' : ''}" href="/print/${encodeURIComponent(`${cm[1]}-${cm[2]}-back.pdf`)}${q}" data-swap>Back</a></div>`
     : '';
-  const src = `/pdf/${encodeURIComponent(file)}`;
+  const base = `/pdf/${encodeURIComponent(file)}`;
+  const src = base + q;
+  const dl = `${base}?${high ? 'hr=1&' : ''}download=1`;
+  // Standard / High-res switch: the same file from a5-recipes-low-res-files/ or the print-shop copy (A5 + bleed)
+  const res = `<div class="sides res" role="group" aria-label="Resolution">` +
+    `<a class="side${high ? '' : ' on'}" href="/print/${encodeURIComponent(file)}" data-swap>Standard</a>` +
+    `<a class="side${high ? ' on' : ''}" href="/print/${encodeURIComponent(file)}?hr=1" data-swap>High-res (bleed)</a></div>`;
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${f} · Savourly</title>
 <style>
@@ -966,6 +990,7 @@ function printPage(file) {
   .sides{display:flex;gap:8px;max-width:900px;margin:10px auto 0}
   .side{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;border:1px solid #B9862B;color:#8A5A2B;text-decoration:none;font-weight:600;background:#fff}
   .side.on{background:#B9862B;color:#fff}
+  .sides.res .side{min-height:38px;font-size:.9rem}
   .btn.main{background:#20293a;border-color:#20293a;color:#fff}
   .btn[disabled]{opacity:.5}
   .msg{max-width:900px;margin:8px auto 0;font-size:.9rem;color:#8a2b2b;min-height:0}
@@ -975,11 +1000,12 @@ function printPage(file) {
   .tip{font-size:.8rem;color:#5b6475;margin:8px 0 0}
 </style></head><body>
 <header>
-  <div class="top"><a class="back" id="back" href="/">← Back</a><span class="name">${f}</span></div>
+  <div class="top"><a class="back" id="back" href="/">← Back</a><span class="name">${f}${high ? ' · high-res' : ''}</span></div>
   ${sides}
+  ${res}
   <div class="btns">
     <button class="btn main" id="share" type="button" disabled>Loading…</button>
-    <a class="btn" href="${src}?download=1" download="${f}">Save</a>
+    <a class="btn" href="${dl}" download="${f}">Save</a>
     <a class="btn" href="${src}" target="_blank" rel="noopener">Open</a>
   </div>
   <div class="msg" id="msg" role="status"></div>
@@ -1032,9 +1058,9 @@ export default {
     if (request.method === 'GET' && url.pathname === '/refund') return refundPage(env, url);
     if (request.method === 'POST' && url.pathname === '/refund') return refundAction(request, env);
     const pdf = url.pathname.match(/^\/pdf\/(PR\d{5}-[a-z0-9]+(?:-[a-z0-9]+)*\.pdf)$/);
-    if (request.method === 'GET' && pdf) return printPdf(env, pdf[1], url.searchParams.get('download') === '1');
+    if (request.method === 'GET' && pdf) return printPdf(env, pdf[1], url.searchParams.get('download') === '1', url.searchParams.get('hr') === '1');
     const printView = url.pathname.match(/^\/print\/(PR\d{5}-[a-z0-9]+(?:-[a-z0-9]+)*\.pdf)$/);
-    if (request.method === 'GET' && printView) return printPage(printView[1]);
+    if (request.method === 'GET' && printView) return printPage(printView[1], url.searchParams.get('hr') === '1');
     if (request.method === 'GET' && url.pathname === '/report.xlsx') {
       const range = ['last', 'this', 'all'].includes(url.searchParams.get('range')) ? url.searchParams.get('range') : 'last';
       const data = await reportData(env, range);
