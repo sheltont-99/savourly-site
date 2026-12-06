@@ -755,6 +755,8 @@ function shell(view, c, body) {
   .pdfs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .pdfs .pdf{margin-left:0;font-weight:600;white-space:nowrap}
   .pdfs .lbl{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8a8f9b;align-self:center;margin-right:2px}
+  .pdfs.g{display:grid;grid-template-columns:72px repeat(4,minmax(0,1fr));gap:6px;max-width:520px;align-items:center}
+  .pdfs.g .pdf{display:block;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pdf.off{color:#b8b0a2;border-style:dashed;cursor:default}
   .pdf.off:hover{background:none;color:#b8b0a2;border-color:#d9cfbb}
   .group h2{display:flex;align-items:center;gap:10px}
@@ -863,7 +865,7 @@ const UPCOMING_STYLES = { card: ['Chef Special'] };
 // One small tag per style: a link when the file exists, faded when it hasn't been added yet.
 function pdfTags(id, styles, files, label = '') {
   if (!styles || !styles.length) return '';
-  return `<span class="pdfs">` + (label ? `<span class="lbl">${escapeHtml(label)}</span>` : '') + styles.map((st) => {
+  return `<span class="pdfs${label ? ' g' : ''}">` + (label ? `<span class="lbl">${escapeHtml(label)}</span>` : '') + styles.map((st) => {
     const file = pdfFile(id, st);
     if (files && !files.has(file)) return `<span class="pdf off" title="Not added yet: ${escapeHtml(PRINT_DIR + '/' + file)}">${escapeHtml(st)}</span>`;
     return `<a class="pdf" href="/print/${encodeURIComponent(file)}" title="Open ${escapeHtml(PRINT_DIR + '/' + file)}">${escapeHtml(st)}</a>`;
@@ -872,11 +874,12 @@ function pdfTags(id, styles, files, label = '') {
 
 // High-res (bleed) tags for a recipe card: one per style whose front exists; faded if the high-res copy isn't added yet.
 function highTags(id, styles, files, highFiles) {
-  const list = (styles || []).filter((st) => CARD_STYLE_SLUGS.has(styleSlug(st)) && (!files || files.has(pdfFile(id, st))));
-  if (!list.length) return '';
-  return `<span class="pdfs"><span class="lbl">High-res</span>` + list.map((st) => {
+  if (!styles || !styles.length) return '';
+  // Same style columns as the Low-res row (Classic, Vibrant, Fine Dining, Chef Special), so each button sits under its twin.
+  return `<span class="pdfs g"><span class="lbl">High-res</span>` + styles.map((st) => {
     const file = pdfFile(id, st);
-    if (highFiles && !highFiles.has(file)) return `<span class="pdf off" title="Not added yet: ${escapeHtml(HIGH_DIR + '/' + file)}">${escapeHtml(st)}</span>`;
+    const can = CARD_STYLE_SLUGS.has(styleSlug(st)) && (!highFiles || highFiles.has(file));
+    if (!can) return `<span class="pdf off" title="Not added yet: ${escapeHtml(HIGH_DIR + '/' + file)}">${escapeHtml(st)}</span>`;
     return `<a class="pdf" href="/print/${encodeURIComponent(file)}?hr=1" title="Open ${escapeHtml(HIGH_DIR + '/' + file)}">${escapeHtml(st)}</a>`;
   }).join('') + `</span>`;
 }
@@ -914,7 +917,7 @@ async function productsPage(env) {
       <div class="prow phead"><span>Hidden</span><span>ID</span><span>Product</span><span>Price</span><span>Sold</span></div>` +
       list.map((p) => `<div class="prow${p.hidden ? ' is-hidden' : ''}" data-q="${escapeHtml(`${p.id} ${p.name} ${chefId} ${chefName[chefId] || 'recipe boxes'}`.toLowerCase())}">
         <span class="hbox${p.hidden ? ' on' : ''}" role="img" aria-label="${p.hidden ? 'Hidden' : 'On site'}" title="${p.hidden ? 'Hidden from the website' : 'Showing on the website'}">${p.hidden ? '✓' : ''}</span>
-        ${idTag(p.id)}<span>${escapeHtml(p.name)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files, p.type === 'card' ? 'Low-res' : '')}${p.type === 'card' ? highTags(p.id, (cat.styles || {}).card, files, highFiles) : ''}</span><span>£${Number(p.price).toFixed(2)}</span>
+        ${idTag(p.id)}<span>${escapeHtml(p.name)}${p.hidden ? ' <span class="hid">Hidden</span>' : ''}${pdfTags(p.id, [...((cat.styles || {})[p.type] || []), ...(UPCOMING_STYLES[p.type] || []).filter((st) => !((cat.styles || {})[p.type] || []).includes(st))], files, p.type === 'card' ? 'Low-res' : '')}${p.type === 'card' ? highTags(p.id, [...((cat.styles || {}).card || []), ...(UPCOMING_STYLES.card || []).filter((st) => !((cat.styles || {}).card || []).includes(st))], files, highFiles) : ''}</span><span>£${Number(p.price).toFixed(2)}</span>
         <span class="sold">${sold[p.id] ? `<b>${sold[p.id]} sold</b>` : '0 sold'}</span></div>`).join('') +
       `</section>`).join('') +
     `<script>
