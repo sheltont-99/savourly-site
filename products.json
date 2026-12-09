@@ -723,6 +723,16 @@
         "vibrant": "images/PR00058-back-vibrant.jpg"
       },
       "hidden": false
+    },
+    {
+      "id": "PR00059",
+      "name": "Dark Chocolate Pot with Sea Salt & Olive Oil",
+      "chefId": "CHEF00013",
+      "cuisine": "British",
+      "type": "card",
+      "price": 1.99,
+      "description": "A silky dark chocolate custard set in little pots, finished with a drizzle of good olive oil and flaky sea salt.",
+      "hidden": true
     }
   ]
 }
