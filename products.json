@@ -73,6 +73,11 @@
       "id": "CHEF00012",
       "name": "Aquifolium Allen",
       "hidden": false
+    },
+    {
+      "id": "CHEF00013",
+      "name": "Barnaby Butterworth",
+      "hidden": true
     }
   ],
   "products": [
@@ -699,6 +704,16 @@
         "vibrant": "images/PR00055-back-vibrant.jpg"
       },
       "hidden": false
+    },
+    {
+      "id": "PR00058",
+      "name": "Smoky Ham & Leek Pie with Sage",
+      "chefId": "CHEF00013",
+      "cuisine": "British",
+      "type": "card",
+      "price": 1.99,
+      "description": "Smoked gammon and leeks in a creamy mustard and sage sauce, topped with mature cheddar and golden puff pastry.",
+      "hidden": true
     }
   ]
 }
