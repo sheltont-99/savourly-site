@@ -732,7 +732,16 @@
       "type": "card",
       "price": 1.99,
       "description": "A silky dark chocolate custard set in little pots, finished with a drizzle of good olive oil and flaky sea salt.",
-      "hidden": true
+      "thumbnail": "images/PR00059-thumbnail.jpg",
+      "preview": "images/PR00059-preview.jpg",
+      "previews": {
+        "vibrant": "images/PR00059-preview-vibrant.jpg"
+      },
+      "backs": {
+        "fine-dining": "images/PR00059-back-fine-dining.jpg",
+        "vibrant": "images/PR00059-back-vibrant.jpg"
+      },
+      "hidden": false
     }
   ]
 }
