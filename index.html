@@ -407,6 +407,14 @@
   .stats{display:flex;gap:36px;margin-top:28px;}
   .stat b{display:block;font-family:'Fraunces',serif;font-size:1.6rem;color:var(--gold);}
   .stat span{font-size:0.85rem;color:var(--cream-dim);}
+  .roots{margin-top:36px;display:grid;grid-template-columns:1.1fr 0.9fr;gap:28px;align-items:center;}
+  .roots-map{background:#fff;border:1px solid rgba(32,41,58,0.1);border-radius:14px;padding:6px;}
+  .roots-map svg{display:block;width:100%;height:auto;}
+  .roots-label{font-size:0.72rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;}
+  .roots-note{font-family:'Fraunces',serif;font-style:italic;font-size:1.15rem;line-height:1.4;color:var(--cream);margin:0 0 20px;}
+  .pantry{display:flex;flex-wrap:wrap;gap:8px;}
+  .pantry span{border:1px solid rgba(185,134,43,0.45);color:var(--cream);border-radius:999px;padding:6px 13px;font-size:0.85rem;background:#fff;}
+  @media (max-width:700px){.roots{grid-template-columns:1fr;}}
 
   /* ---------- CHEFS DIRECTORY ---------- */
   .chefs{padding:76px 28px 96px;border-bottom:1px solid rgba(32,41,58,0.08);}
@@ -991,7 +999,8 @@
       bio:"Charlie's Kitchen was born at a long wooden Sicilian family table, where childhood summers meant ingredients straight from the tree, good olive oil and slow lunches that rolled into dinner. Charlie now blends the British classics he loves with those sun-soaked Sicilian flavours, and writes every recipe the way he'd explain it to you in his kitchen.",
       aboutH:"British classics, Sicilian soul.",
       aboutP:["Charlie spent his childhood summers in Sicily with his family, cooking and eating around one long wooden table. Those memories of sun, lemons and olive oil run through everything he makes.", "Today he blends them with the British classics he grew up loving: golden pastry, rich gravy and proper puddings. More of his cards are on the way."],
-      stats:[["Pies","his speciality"],["2026","joined Savourly"],["More","cards on the way"]], total:0, bundle:0}
+      stats:[["Pies","his speciality"],["2026","joined Savourly"],["More","cards on the way"]], total:0, bundle:0,
+      roots:{from:"Sicily", to:"Britain", note:"Summers in Sicily, Sunday lunches in Britain.", pantry:["Lemons","Extra virgin olive oil","Sage","Smoked gammon","Puff pastry","Dark chocolate"]}}
   ];
   CHEFS.forEach(c => { c.slug = c.name.toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,''); });
   function chefHref(c){ return '#chef/' + c.slug; }
@@ -1689,6 +1698,20 @@
     const ps = about.querySelectorAll('p');
     if(ps[0]) ps[0].textContent = c.aboutP[0];
     if(ps[1]) ps[1].textContent = c.aboutP[1];
+    about.querySelectorAll('.roots').forEach(el => el.remove());
+    if(c.roots){
+      const r = c.roots, pin = (x, y, label, right) =>
+        '<circle cx="' + x + '" cy="' + y + '" r="7" fill="#B9862B"/><circle cx="' + x + '" cy="' + y + '" r="14" fill="none" stroke="#B9862B" stroke-opacity=".35"/>' +
+        '<text x="' + (right ? x - 24 : x + 24) + '" y="' + (y + 5) + '" text-anchor="' + (right ? 'end' : 'start') + '" font-family="Fraunces,serif" font-style="italic" font-size="19" fill="#20293A">' + esc(label) + '</text>';
+      let dots = '';
+      for(let gx = 16; gx < 400; gx += 16) for(let gy = 16; gy < 250; gy += 16) dots += '<circle cx="' + gx + '" cy="' + gy + '" r="1.4" fill="#20293A" fill-opacity=".13"/>';
+      const html = '<div class="roots"><div class="roots-map"><svg viewBox="0 0 416 262" role="img" aria-label="' + esc(r.from + ' to ' + r.to) + '">' + dots +
+        '<path d="M120 62 C 170 150, 230 190, 296 206" fill="none" stroke="#B9862B" stroke-width="2.4" stroke-dasharray="2 7" stroke-linecap="round"/>' +
+        pin(120, 62, r.to, false) + pin(296, 206, r.from, true) + '</svg></div>' +
+        '<div><div class="roots-label">Where the food comes from</div><p class="roots-note">' + esc(r.note) + '</p>' +
+        '<div class="roots-label">In the pantry</div><div class="pantry">' + r.pantry.map(p => '<span>' + esc(p) + '</span>').join('') + '</div></div></div>';
+      about.querySelector('.stats').insertAdjacentHTML('afterend', html);
+    }
     about.querySelectorAll('.stat').forEach((st, k) => {
       if(!c.stats[k]) return;
       st.querySelector('b').textContent = c.stats[k][0];
