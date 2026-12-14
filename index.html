@@ -1419,10 +1419,10 @@
       if(!top.animate || matchMedia('(prefers-reduced-motion: reduce)').matches){ finish(); return; }
       flipping = true;
       const UNDER = 'translate(17%,-2.5%) rotate(5deg)', ease = 'cubic-bezier(.45,0,.2,1)', o = {duration:1900, fill:'forwards'};
-      // Halfway through, the two pages lie almost side by side, like an open book (both slightly smaller so they fit).
-      // They don't overlap there, so the stacking order changes unseen. Then the page from behind moves to the middle,
+      // Halfway through, the two pages lie side by side with a small gap, like an open book (both slightly smaller so they fit).
+      // They don't touch there, so the stacking order changes unseen. Then the page from behind moves to the middle,
       // in front, and the old top page settles behind it.
-      const LEFT = 'translate(-31%,0) scale(.82) rotate(-2deg)', RIGHT = 'translate(52%,0) scale(.82) rotate(2deg)';
+      const LEFT = 'translate(-38%,0) scale(.85)', RIGHT = 'translate(63%,0) scale(.85)';   // literally side by side, a small gap between
       top.animate([
         {transform:'none', zIndex:2, offset:0, easing:ease},
         {transform:LEFT, zIndex:2, offset:.45},
