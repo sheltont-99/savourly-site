@@ -141,7 +141,7 @@
   /* Front and back as a stack: the other side peeks out from behind the card, tap it (or the buttons) to swap */
   .card-mock.mock-full .mock-deck{position:relative;overflow:visible;box-shadow:none;border-radius:0;margin-right:12%;background:transparent;}
   .deck-page{position:absolute;inset:0;border-radius:3px;overflow:hidden;background:#EFEAE1;
-    transition:box-shadow .6s,filter .6s;}
+    }
   .deck-page .mock-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:top center;}
   .deck-page.top{z-index:2;box-shadow:0 14px 26px -12px rgba(32,41,58,0.45);}
   .deck-page.under{z-index:1;cursor:pointer;transform:translate(17%,-2.5%) rotate(5deg);transform-origin:bottom left;
@@ -1433,6 +1433,12 @@
         {transform:RIGHT, zIndex:1, offset:.45},
         {transform:RIGHT, zIndex:1, offset:.55, easing:ease},
         {transform:'none', zIndex:1, offset:1}], o).finished.then(finish, finish);
+      // The shadow and shading change gradually over the whole move: lighter as a page comes forward, darker as it goes behind.
+      const SH_TOP = {boxShadow:'0 14px 26px -12px rgba(32,41,58,0.45)', filter:'brightness(1)'};
+      const SH_UNDER = {boxShadow:'0 8px 16px -10px rgba(32,41,58,0.4)', filter:'brightness(.94)'};
+      const fade = {duration:o.duration, fill:'forwards', easing:'ease-in-out'};
+      top.animate([SH_TOP, SH_UNDER], fade);
+      under.animate([SH_UNDER, SH_TOP], fade);
     }
 
     function draw(){
