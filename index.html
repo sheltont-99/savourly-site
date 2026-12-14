@@ -1418,15 +1418,19 @@
       const top = side === 'front' ? bk : fr, under = side === 'front' ? fr : bk;   // pages as they are before the swap
       if(!top.animate || matchMedia('(prefers-reduced-motion: reduce)').matches){ finish(); return; }
       flipping = true;
-      const UNDER = 'translate(17%,-2.5%) rotate(5deg)', OUT = 'translate(-40%,1%) rotate(-6deg)', ease = 'cubic-bezier(.45,0,.2,1)', o = {duration:1500, fill:'forwards'};
+      const UNDER = 'translate(17%,-2.5%) rotate(5deg)', OUT = 'translate(-42%,1%) rotate(-6deg)', AWAY = 'translate(58%,-2%) rotate(9deg)', ease = 'cubic-bezier(.45,0,.2,1)', o = {duration:1700, fill:'forwards'};
+      // Phase 1: the two pages move APART (top to the left, the one behind to the right) until they barely overlap.
+      // Only then, while both are held still, does the stacking order change, so one never visibly passes through the other.
+      // Phase 2: the page from behind comes to the middle, in front, and the old top page settles behind it.
       top.animate([
         {transform:'none', zIndex:2, offset:0, easing:ease},
         {transform:OUT, zIndex:2, offset:.42},
         {transform:OUT, zIndex:0, offset:.5, easing:ease},
         {transform:UNDER, zIndex:0, offset:1}], o);
       under.animate([
-        {transform:UNDER, zIndex:1, offset:0, easing:'ease-in-out'},
-        {transform:'translate(9%,-1.5%) rotate(2.5deg)', zIndex:1, offset:.45},
+        {transform:UNDER, zIndex:1, offset:0, easing:ease},
+        {transform:AWAY, zIndex:1, offset:.42},
+        {transform:AWAY, zIndex:1, offset:.5, easing:ease},
         {transform:'none', zIndex:1, offset:1}], o).finished.then(finish, finish);
     }
 
