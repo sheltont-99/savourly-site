@@ -96,7 +96,7 @@ Quick check that each Worker has the right code: the checkout and print URLs sho
 - Webhook destination → `https://savourly-checkout.shelts-tom.workers.dev/api/stripe-webhook`
   - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`
   - Payload style: Snapshot
-- No Stripe products or prices are used: every order sends its lines (e.g. `PR00007 · Almighty Chicken Pie — Classic`) directly. Any products made in the Stripe dashboard can be ignored or archived.
+- No Stripe products or prices are used: every order sends its lines (e.g. `PR00007 · Almighty Chicken Pie — Heritage`) directly. Any products made in the Stripe dashboard can be ignored or archived.
 - Test cards (test mode only; any future expiry, any CVC, any postcode). Real cards are always declined in test mode.
   | Card | Number |
   |---|---|
@@ -108,7 +108,7 @@ Quick check that each Worker has the right code: the checkout and print URLs sho
 
 ## Product images and print files
 
-**Each recipe card has 5 files: 2 images (JPG) and 3 PDFs.** You supply 4 of them (the thumbnail photo and the Classic, Vibrant and Fine Dining PDFs); the 5th, the preview image, is made automatically from the Fine Dining PDF. Recipe boxes have 3 PDFs only (no thumbnail or preview).
+**Each recipe card has 5 files: 2 images (JPG) and 3 PDFs.** You supply 4 of them (the thumbnail photo and the Vibrant, Heritage and Fine Dining PDFs); the 5th, the preview image, is made automatically from the Fine Dining PDF. Recipe boxes have 3 PDFs only (no thumbnail or preview).
 
 **The images are public; the print PDFs are private.**
 
@@ -116,7 +116,7 @@ Quick check that each Worker has the right code: the checkout and print URLs sho
 |---|---|---|---|
 | `PR00007-thumbnail.jpg` | this repo, `images/` (public) | Photo on the product card (`"thumbnail"` in `products.json`) | You provide it (Claude adds it) |
 | `PR00007-preview.jpg` | this repo, `images/` (public) | Picture of the card shown in the style pop-up (`"preview"`) | **Made automatically** from page 1 of the Fine Dining PDF |
-| `PR00007-classic.pdf` | private repo `savourly-reports`, `a5-recipes-low-res-files/` | Print file, Classic style | You provide it |
+| `PR00007-heritage.pdf` | private repo `savourly-reports`, `a5-recipes-low-res-files/` | Print file, Heritage style | You provide it |
 | `PR00007-vibrant.pdf` | private repo `savourly-reports`, `a5-recipes-low-res-files/` | Print file, Vibrant style | You provide it |
 | `PR00007-fine-dining.pdf` | private repo `savourly-reports`, `a5-recipes-low-res-files/` | Print file, Fine Dining style | You provide it, or Claude makes it from the recipe with your PowerPoint template (`savourly-reports/card-maker/`) |
 
@@ -266,7 +266,7 @@ The Summary figures are live Excel formulas over the other sheets. Totals are be
 - **Weekly report not in GitHub**: admin → Reports → *Save last week's report to GitHub now* shows the exact error. Check the Cron Trigger exists, the repo is private, and `GITHUB_TOKEN` hasn't expired.
 - **Orders tab: "print Worker hasn't run"**: savourly-print is missing its Cron Trigger or has the wrong code (its URL should say "Not found"). Check its Logs.
 - **Cards stay "Waiting"**: `STANNP_MODE` is `off`, the daily cap was reached (banner on the Orders tab), or `STANNP_API_KEY` is missing.
-- **"Print file missing"**: there's no `a5-recipes-low-res-files/<ID>-<style>.pdf` yet (Classic files don't exist yet). Add the file, then **Retry**.
+- **"Print file missing"**: there's no `a5-recipes-low-res-files/<ID>-<style>.pdf` yet (Heritage files only exist for some recipes so far). Add the file, then **Retry**.
 - **Refund says "Refund NOT made"**: the reason after the colon is Stripe's. "Invalid API key" or "permission" means `STRIPE_SECRET_KEY` on savourly-admin is wrong, test vs live mixed up, or missing *Refunds: Write*. Any cards it says it cancelled stay cancelled; fix the key and refund again.
 - **"Couldn't cancel … started printing"**: Stannp had already begun; the card will arrive. Refund if needed.
 - **Order stuck on "Not paid"**: webhook problem. Check the Stripe webhook destination's recent deliveries; Stripe retries for 3 days.

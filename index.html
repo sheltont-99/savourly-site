@@ -182,9 +182,9 @@
   .card-mock .mock-art svg{width:30%;height:30%;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
   .mock-photo{width:100%;height:100%;object-fit:cover;object-position:top center;}
 
-  .mock-classic .mock-art{background:linear-gradient(155deg,#8A4A2A,#3A2318);}
-  .mock-classic .mock-art svg{stroke:#F2EAD9;}
-  .mock-classic{background:var(--indigo);border:1px solid rgba(32,41,58,0.12);}
+  .mock-heritage .mock-art{background:linear-gradient(155deg,#F3C9D2,#C9DDF0);}
+  .mock-heritage .mock-art svg{stroke:#5E7A1E;}
+  .mock-heritage{background:#EFEBE2;border:1px solid rgba(32,41,58,0.12);}
 
   .mock-vibrant .mock-art{background:#F8F3E8;}
   .mock-vibrant .mock-art svg{stroke:#1F4E9C;stroke-width:1.8;}
@@ -211,7 +211,7 @@
   .style-option.selected{border-color:var(--gold);}
   .style-name{display:block;font-size:0.8rem;font-weight:600;color:var(--cream);text-align:center;}
 
-  .style-classic .style-preview{background:linear-gradient(155deg,#8A4A2A,#3A2318);}
+  .style-heritage .style-preview{background:#EFEBE2;border:1px solid #D98BA0;}
   .style-vibrant .style-preview{background:#F8F3E8;border:1px solid #1F4E9C;}
   .style-fine .style-preview{background:#141C29;border:1px solid #B9862B;}
 
@@ -746,7 +746,7 @@
     <li class="how-step">
       <span class="how-num">3</span>
       <h3>Select <span class="how-your">your </span>style + <span class="how-your">recipe </span>box</h3>
-      <p>Choose Classic, Vibrant or Fine Dining cards, then add a recipe box design to keep them in.</p>
+      <p>Choose Vibrant, Heritage or Fine Dining cards, then add a recipe box design to keep them in.</p>
     </li>
   </ol>
   <div class="hero-cta" style="justify-content:center;margin-top:36px;">
@@ -1301,8 +1301,8 @@
 
   // Product modal (recipe detail + style picker)
   const STYLES = [
-    {id:'classic', name:'Classic'},
     {id:'vibrant', name:'Vibrant'},
+    {id:'heritage', name:'Heritage'},
     {id:'fine', name:'Fine Dining'}
   ];
   const BOX_THUMB_ICON = '<svg viewBox="0 0 40 40" fill="none"><rect x="6" y="17" width="28" height="16" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M6 23h28" stroke="currentColor" stroke-width="1.6"/><path d="M6 17l4-6h20l4 6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M17 11v22" stroke="currentColor" stroke-width="1.3" opacity="0.7"/></svg>';
@@ -1377,7 +1377,7 @@
     // the rest show the main (Fine Dining) preview.
     let stylePreviews = {};
     try { stylePreviews = JSON.parse(card.dataset.previews || '{}'); } catch(e){}
-    const STYLE_SLUG = {classic:'classic', vibrant:'vibrant', fine:'fine-dining'};
+    const STYLE_SLUG = {heritage:'heritage', vibrant:'vibrant', fine:'fine-dining'};
     // Chef Bio back of each style (products.json "backs", keyed by style slug); only some styles may have one.
     let styleBacks = {};
     try { styleBacks = JSON.parse(card.dataset.backs || '{}'); } catch(e){}

@@ -3,8 +3,8 @@
   "postage": 2.99,
   "styles": {
     "card": [
-      "Classic",
       "Vibrant",
+      "Heritage",
       "Fine Dining"
     ],
     "box": [
@@ -716,11 +716,13 @@
       "thumbnail": "images/PR00058-thumbnail.jpg",
       "preview": "images/PR00058-preview.jpg",
       "previews": {
-        "vibrant": "images/PR00058-preview-vibrant.jpg"
+        "vibrant": "images/PR00058-preview-vibrant.jpg",
+        "heritage": "images/PR00058-preview-heritage.jpg"
       },
       "backs": {
         "fine-dining": "images/PR00058-back-fine-dining.jpg",
-        "vibrant": "images/PR00058-back-vibrant.jpg"
+        "vibrant": "images/PR00058-back-vibrant.jpg",
+        "heritage": "images/PR00058-back-heritage.jpg"
       },
       "hidden": false
     },
@@ -735,11 +737,13 @@
       "thumbnail": "images/PR00059-thumbnail.jpg",
       "preview": "images/PR00059-preview.jpg",
       "previews": {
-        "vibrant": "images/PR00059-preview-vibrant.jpg"
+        "vibrant": "images/PR00059-preview-vibrant.jpg",
+        "heritage": "images/PR00059-preview-heritage.jpg"
       },
       "backs": {
         "fine-dining": "images/PR00059-back-fine-dining.jpg",
-        "vibrant": "images/PR00059-back-vibrant.jpg"
+        "vibrant": "images/PR00059-back-vibrant.jpg",
+        "heritage": "images/PR00059-back-heritage.jpg"
       },
       "hidden": false
     }

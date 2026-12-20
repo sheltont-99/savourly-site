@@ -38,16 +38,16 @@ def vs(p):
 
 def steps_box(pdf):
     """Where the recipe steps sit on page 1, in PDF points: (x0, y0, x1, y1, page width, page height), or None.
-    Found from the PDF's own text: the "STEPS" / "Method" heading, then the text below it in the same column."""
+    Found from the PDF's own text: the "STEPS" / "Method" / "instructions" heading, then the text below it in the same column."""
     out = subprocess.run(['pdftotext', '-bbox', '-f', '1', '-l', '1', pdf, '-'], capture_output=True, text=True).stdout
     pg = re.search(r'<page width="([\d.]+)" height="([\d.]+)"', out)
     words = [(float(a), float(b), float(c), float(d), t) for a, b, c, d, t in
              re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>', out)]
-    head = next((w for w in words if w[4].strip().lower() in ('steps', 'method')), None)
+    head = next((w for w in words if w[4].strip().lower() in ('steps', 'method', 'instructions')), None)
     if not pg or not head:
         return None
     pw, ph = float(pg.group(1)), float(pg.group(2))
-    col = [w for w in words if w[0] >= head[0] - 30 and w[1] > head[3] and w[1] < ph * 0.893]  # above the tick-box row / footer
+    col = [w for w in words if w[0] >= head[0] - 30 and w[1] > head[3] and w[1] < ph * (0.96 if head[4].strip().lower() == 'instructions' else 0.893)]  # above the tick-box row / footer
     if not col:
         return None
     return (min(w[0] for w in col), min(w[1] for w in col), max(w[2] for w in col), max(w[3] for w in col), pw, ph)

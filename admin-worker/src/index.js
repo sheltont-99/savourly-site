@@ -37,7 +37,7 @@ function pdfLink(id, style, version) {
 }
 // Recipe cards also have a Chef Bio back for each style: <ID>-<style>-back.pdf (recipe boxes don't).
 // The print page (/print/<file>) has a Front / Back switch between the two.
-const CARD_STYLE_SLUGS = new Set(['classic', 'vibrant', 'fine-dining']);
+const CARD_STYLE_SLUGS = new Set(['vibrant', 'heritage', 'fine-dining']);
 function backFile(id, style, version) { return `${id}-${styleSlug(style)}${verSuffix(version)}-back.pdf`; }
 
 // An ID with a small copy-to-clipboard button next to it.
@@ -880,7 +880,7 @@ function pdfTags(id, styles, files, label = '', version = '1.0') {
 // High-res (bleed) tags for a recipe card: one per style whose front exists; faded if the high-res copy isn't added yet.
 function highTags(id, styles, files, highFiles, version = '1.0') {
   if (!styles || !styles.length) return '';
-  // Same style columns as the Low-res row (Classic, Vibrant, Fine Dining, Chef Special), so each button sits under its twin.
+  // Same style columns as the Low-res row (Vibrant, Heritage, Fine Dining, Chef Special), so each button sits under its twin.
   return `<span class="pdfs g"><span class="lbl">High-res</span>` + styles.map((st) => {
     const file = pdfFile(id, st, version);
     const can = CARD_STYLE_SLUGS.has(styleSlug(st)) && (!highFiles || highFiles.has(file));
