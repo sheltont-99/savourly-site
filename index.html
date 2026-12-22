@@ -389,6 +389,11 @@
   .landing-section .hero-inner{align-items:start;grid-template-columns:1fr 1fr;}
   .landing-section .portrait{aspect-ratio:3/2;max-width:540px;}
   .landing-section .chef-icon{width:22%;}
+  /* Homepage hero: big image bleeding to the right edge */
+  .hero-home{padding:40px 0 64px 28px !important;}
+  .hero-home .hero-inner{max-width:none;margin:0;padding-left:max(0px, calc((100vw - 1240px) / 2));grid-template-columns:minmax(380px,0.9fr) 1.3fr;gap:44px;align-items:center;}
+  .hero-home .chef-name{font-size:clamp(2.3rem,3.9vw,3.4rem);}
+  .hero-home .portrait{max-width:none;margin:0;aspect-ratio:3/2;border-radius:18px 0 0 18px;box-shadow:0 30px 70px -24px rgba(0,0,0,0.5);}
   .chef-icon{
     position:absolute;top:50%;left:50%;transform:translate(-50%,-52%);
     width:38%;
@@ -627,6 +632,10 @@
     .how-your{display:none;}
     .how-arrow svg{width:14px;height:14px;}
     .landing-section .portrait{max-width:100%;aspect-ratio:16/10;}
+    .hero-home{padding:0 0 56px !important;}
+    .hero-home .hero-inner{padding-left:0;gap:24px;}
+    .hero-home .hero-inner > div:first-child{padding:0 28px;}
+    .hero-home .portrait{aspect-ratio:3/2;border-radius:0;}
     .about-grid{grid-template-columns:1fr;gap:20px;}
     .grid{grid-template-columns:1fr 1fr;}
 
@@ -701,12 +710,12 @@
   </div>
 </nav>
 
-<section class="hero landing-section" style="position:relative;padding:44px 28px 88px;overflow:hidden;background:radial-gradient(ellipse at 78% 18%, rgba(217,169,61,0.18), transparent 55%), var(--indigo);">
+<section class="hero landing-section hero-home" style="position:relative;padding:44px 28px 88px;overflow:hidden;background:radial-gradient(ellipse at 78% 18%, rgba(217,169,61,0.18), transparent 55%), var(--indigo);">
   <div class="hero-inner">
     <div>
       <div class="kicker">Recipe cards from working chefs</div>
-      <div class="chef-name">Chef-curated <em>recipe cards</em></div>
-      <p class="lede">Savourly is where chefs publish the recipes they actually cook from — one card per dish, tested for a home stove and written the way they'd explain it at their own counter. Browse the kitchens publishing today and buy the cards you want to cook this week.</p>
+      <div class="chef-name">Cook from a card,<br><em>not your phone</em></div>
+      <p class="lede">No more scrolling with floury fingers, screenshots you never find again, or recipe books that never leave the shelf. Savourly is chef-written recipe cards &mdash; one dish per card, tested for a home stove &mdash; that you buy, print and keep in your kitchen.</p>
       <div class="hero-cta">
         <a class="btn btn-primary" href="#chefs">Browse all chefs</a>
       </div>
