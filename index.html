@@ -517,6 +517,14 @@
   }
   .cuisine-chip:hover{border-color:var(--gold);color:var(--gold);}
   .cuisine-row{margin-top:48px;scroll-margin-top:90px;}
+  /* Laptop and wider: rows start at the left of the content and run to the right edge of the screen */
+  @media (min-width:821px){
+    .discover-page{padding-right:0;}
+    .discover-page > .wrap{max-width:none;margin:0;padding-left:max(0px, calc((100vw - 1500px) / 2));padding-right:0;}
+    .discover-page .chefs-page-head{max-width:1080px;padding-right:28px;}
+    .discover-page .cuisine-row-head{padding-right:28px;}
+    .discover-page .row-track{padding-right:28px;scroll-padding-left:2px;}
+  }
   .cuisine-row-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px;}
   .cuisine-row-head h2{font-size:1.6rem;line-height:1.2;}
   .cuisine-row-head .meta{color:var(--cream-dim);font-size:0.88rem;margin-top:4px;}
