@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
     box-sizing:border-box;
@@ -428,6 +428,31 @@
   .about h2{font-size:1.7rem;color:var(--cream);}
   .about .label{color:var(--gold);font-size:0.9rem;margin-bottom:10px;}
   .about p{color:var(--cream-dim);line-height:1.75;font-size:1.02rem;max-width:62ch;}
+
+  /* ---------- HOW IT WORKS (cards with mini examples) ---------- */
+  .how2{background:#F3ECDB;padding:84px 28px 80px;text-align:center;border-bottom:1px solid rgba(32,41,58,0.08);}
+  .how2-label{font-weight:600;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);}
+  .how2 h2{font-family:'Fraunces',serif;font-weight:800;font-size:clamp(2.2rem,5.2vw,3.8rem);line-height:1.05;margin:14px 0 0;color:var(--cream);}
+  .how2 h2 span{color:var(--rust);}
+  .how2-row{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:1080px;margin:56px auto 0;text-align:left;}
+  .how2-it{position:relative;background:#fff;border-radius:20px;padding:34px 30px;}
+  .how2-ico{width:46px;height:46px;border-radius:50%;background:var(--rust);color:#fff;font-family:'Fraunces',serif;font-weight:700;font-size:1.4rem;display:flex;align-items:center;justify-content:center;margin-bottom:54px;}
+  .how2-it h3{font-family:'Fraunces',serif;font-weight:700;font-size:1.6rem;line-height:1.15;margin:0 0 8px;color:var(--cream);}
+  .how2-it p{margin:0;color:var(--cream-dim);line-height:1.55;font-size:1rem;}
+  .how2-mini{position:absolute;right:20px;top:20px;display:flex;align-items:center;}
+  .how2-mini img{display:block;object-fit:cover;border:3px solid #fff;background:#fff;box-shadow:0 2px 6px rgba(32,41,58,.22);}
+  .how2-mini .face{border-color:var(--gold);border-width:2.5px;}
+  .how2-mini .face{width:56px;height:56px;border-radius:50%;margin-left:-16px;}
+  .how2-mini .dish{width:58px;height:58px;border-radius:12px;margin-left:-14px;}
+  .how2-mini .sty{width:58px;height:82px;border-radius:5px;object-position:top center;margin-left:-14px;border-width:2px;box-shadow:0 3px 8px rgba(32,41,58,.28);}
+  .how2-mini .sty:nth-child(1){transform:rotate(-7deg);}.how2-mini .sty:nth-child(2){z-index:1;}.how2-mini .sty:nth-child(3){transform:rotate(7deg);}
+  .how2-mini img:first-child{margin-left:0;}
+  .how2-cta{margin-top:50px;display:flex;justify-content:center;}
+  @media (max-width:820px){
+    .how2{padding:56px 22px;}
+    .how2-row{grid-template-columns:1fr;gap:14px;margin-top:36px;}
+    .how2-ico{margin-bottom:22px;}
+  }
   .how-steps{list-style:none;margin:48px auto 0;padding:0 28px;display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:18px;align-items:stretch;}
   .how-step{background:var(--indigo);border:1px solid rgba(32,41,58,0.08);border-radius:16px;padding:36px 30px 40px;}
   .how-num{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--rust);color:#FFFFFF;font-family:'Fraunces',serif;font-weight:600;font-size:1.15rem;}
@@ -742,35 +767,27 @@
     </div>
   </div>
 </section>
-<section class="about landing-section" style="padding:76px 28px;border-bottom:1px solid rgba(32,41,58,0.08);">
-  <div class="wrap about-grid">
-    <div>
-      <div class="label">How it works</div>
-      <h2>Recipe cards for a lifetime</h2>
-    </div>
-  </div>
-  <ol class="wrap how-steps" aria-label="How it works">
-    <li class="how-step">
-      <span class="how-num">1</span>
-      <h3>Select <span class="how-your">your </span>chef or cuisine</h3>
-      <p>Browse the kitchens on Savourly, or search by the cuisine you're craving.</p>
+<section class="how2 landing-section" aria-labelledby="howTitle">
+  <div class="how2-label">How it works</div>
+  <h2 id="howTitle">From chef to <span>your counter</span><br>in three steps</h2>
+  <ol class="how2-row">
+    <li class="how2-it">
+      <div class="how2-mini" aria-hidden="true"><img class="face" src="images/CHEF00008-portrait.jpg" alt="" width="64" height="64" loading="lazy"><img class="face" src="images/CHEF00009-portrait.jpg" alt="" width="64" height="64" loading="lazy"><img class="face" src="images/CHEF00010-portrait.jpg" alt="" width="64" height="64" loading="lazy"><img class="face" src="images/CHEF00013-portrait.jpg" alt="" width="64" height="64" loading="lazy"></div>
+      <div class="how2-ico" aria-hidden="true">1</div>
+      <h3>Pick a chef</h3><p>Browse their kitchens, or search the cuisine you're craving.</p>
     </li>
-    <li class="how-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
-    <li class="how-step">
-      <span class="how-num">2</span>
-      <h3>Select <span class="how-your">your </span>recipes</h3>
-      <p>Pick the dishes you want to cook. Every recipe is its own card.</p>
+    <li class="how2-it">
+      <div class="how2-mini" aria-hidden="true"><img class="dish" src="images/PR00053-thumbnail.jpg" alt="" width="64" height="64" loading="lazy"><img class="dish" src="images/PR00055-thumbnail.jpg" alt="" width="64" height="64" loading="lazy"><img class="dish" src="images/PR00058-thumbnail.jpg" alt="" width="64" height="64" loading="lazy"><img class="dish" src="images/PR00059-thumbnail.jpg" alt="" width="64" height="64" loading="lazy"></div>
+      <div class="how2-ico" aria-hidden="true">2</div>
+      <h3>Choose your recipes</h3><p>Every recipe is its own card. Buy one, or build a collection.</p>
     </li>
-    <li class="how-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
-    <li class="how-step">
-      <span class="how-num">3</span>
-      <h3>Select <span class="how-your">your </span>style + <span class="how-your">recipe </span>box</h3>
-      <p>Choose Vibrant, Heritage or Fine Dining cards, then add a recipe box design to keep them in.</p>
+    <li class="how2-it">
+      <div class="how2-mini" aria-hidden="true"><img class="sty" src="images/PR00059-preview-vibrant.jpg" alt="" width="58" height="82" loading="lazy"><img class="sty" src="images/PR00059-preview-heritage.jpg" alt="" width="58" height="82" loading="lazy"><img class="sty" src="images/PR00059-preview.jpg" alt="" width="58" height="82" loading="lazy"></div>
+      <div class="how2-ico" aria-hidden="true">3</div>
+      <h3>Pick a style</h3><p>Vibrant, Heritage or Fine Dining, plus a box to keep them in.</p>
     </li>
   </ol>
-  <div class="hero-cta" style="justify-content:center;margin-top:36px;">
-    <a class="btn btn-primary" href="#chefs">Start with a chef</a>
-  </div>
+  <div class="how2-cta"><a class="btn btn-primary" href="#chefs">Start with a chef</a></div>
 </section>
 <section class="about founder landing-section" style="padding:76px 28px;border-bottom:1px solid rgba(32,41,58,0.08);">
   <div class="wrap about-grid">
