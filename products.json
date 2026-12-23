@@ -758,6 +758,27 @@
         "heritage": "images/PR00059-back-heritage.jpg"
       },
       "hidden": false
+    },
+    {
+      "id": "PR00060",
+      "name": "Scotch Egg with Caramelised Onion",
+      "chefId": "CHEF00013",
+      "cuisine": "British",
+      "type": "card",
+      "price": 1.99,
+      "description": "A soft-boiled egg wrapped in herby sausage meat and a crisp panko crumb, served with sweet, sticky caramelised onions.",
+      "thumbnail": "images/PR00060-thumbnail.jpg",
+      "preview": "images/PR00060-preview.jpg",
+      "previews": {
+        "vibrant": "images/PR00060-preview-vibrant.jpg",
+        "heritage": "images/PR00060-preview-heritage.jpg"
+      },
+      "backs": {
+        "fine-dining": "images/PR00060-back-fine-dining.jpg",
+        "vibrant": "images/PR00060-back-vibrant.jpg",
+        "heritage": "images/PR00060-back-heritage.jpg"
+      },
+      "hidden": false
     }
   ]
 }
