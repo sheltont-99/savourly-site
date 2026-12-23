@@ -521,7 +521,10 @@
   @media (min-width:821px){
     .discover-page{padding-right:0;}
     .discover-page > .wrap{max-width:none;margin:0;padding-left:max(0px, calc((100vw - 1500px) / 2));padding-right:0;}
-    .discover-page .chefs-page-head{max-width:1080px;padding-right:28px;}
+    .discover-page .chefs-page-head{max-width:none;padding-right:28px;display:flex;flex-wrap:wrap;align-items:center;column-gap:44px;row-gap:6px;margin-bottom:28px;}
+    .discover-page .chefs-page-head .back-link{flex:0 0 100%;}
+    .discover-page .chefs-page-head h1{margin-top:6px;}
+    .discover-page .cuisine-chips{margin-top:10px;}
     .discover-page .cuisine-row-head{padding-right:28px;}
     .discover-page .row-track{padding-right:28px;scroll-padding-left:2px;}
   }
@@ -556,6 +559,9 @@
   @media (max-width:820px), (pointer:coarse){ .row-arrows{display:none;} }
   @media (max-width:520px){
     .discover-page{padding-top:22px;}
+    .discover-page .cuisine-chips{display:none;}
+    .discover-page{padding-left:0;padding-right:0;}
+    .discover-page > .wrap{padding-left:14px;padding-right:14px;}
     .cuisine-row{margin-top:36px;}
     .cuisine-row-head h2{font-size:1.35rem;}
     .row-track{
@@ -898,7 +904,6 @@
     <div class="chefs-page-head">
       <a class="back-link" href="#">&larr; Back to Savourly</a>
       <h1>Recipes</h1>
-      <p>Recipe cards from every kitchen on Savourly, grouped by cuisine. Swipe along a row to see what each chef cooks.</p>
       <div class="cuisine-chips" id="cuisineChips"></div>
     </div>
     <div id="discoverRows"></div>
