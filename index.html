@@ -238,6 +238,23 @@
   .product-link svg{flex:none;width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
   .product-link.copied{color:var(--gold);}
 
+  /* Laptop: card picture on the left, details on the right, so the whole recipe popup fits on screen */
+  @media (min-width:900px){
+    .product-modal:has(.mock-full){max-width:900px;max-height:94vh;padding:30px 34px;}
+    .product-modal #productBody:has(.mock-full){
+      display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:36px;
+      grid-template-rows:repeat(6,auto) 1fr auto;align-items:start;
+    }
+    #productBody:has(.mock-full) > *{grid-column:2;}
+    #productBody:has(.mock-full) > .card-mock{grid-column:1;grid-row:1 / span 7;margin-bottom:0;}
+    #productBody:has(.mock-full) > .side-toggle{grid-column:1;grid-row:8;margin:12px 0 0;}
+    #productBody:has(.mock-full) > .product-add{align-self:end;}
+    #productBody:has(.mock-full) > .product-link{grid-column:auto;}
+    #productBody:has(.mock-full) .mock-full .mock-art{width:64%;}
+    #productBody:has(.mock-full) .pm-chef-line{padding-right:0;}
+    #productBody:has(.mock-full) .style-grid{margin-bottom:16px;}
+  }
+
   /* ---------- CHECKOUT MODAL ---------- */
   .checkout-overlay{
     display:none;position:fixed;inset:0;z-index:50;
