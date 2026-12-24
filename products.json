@@ -192,6 +192,16 @@
       "price": 1.99,
       "description": "A crisp, marshmallowy meringue ring piled with softly whipped cream, fresh raspberries, strawberries and blueberries, and finished with a quick raspberry coulis.",
       "thumbnail": "images/PR00061-thumbnail.jpg",
+      "preview": "images/PR00061-preview.jpg",
+      "previews": {
+        "vibrant": "images/PR00061-preview-vibrant.jpg",
+        "heritage": "images/PR00061-preview-heritage.jpg"
+      },
+      "backs": {
+        "fine-dining": "images/PR00061-back-fine-dining.jpg",
+        "vibrant": "images/PR00061-back-vibrant.jpg",
+        "heritage": "images/PR00061-back-heritage.jpg"
+      },
       "hidden": false
     },
     {
