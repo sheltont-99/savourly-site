@@ -184,6 +184,17 @@
       "hidden": false
     },
     {
+      "id": "PR00061",
+      "name": "Berry Pavlova Wreath",
+      "chefId": "CHEF00008",
+      "cuisine": "British",
+      "type": "card",
+      "price": 1.99,
+      "description": "A crisp, marshmallowy meringue ring piled with softly whipped cream, fresh raspberries, strawberries and blueberries, and finished with a quick raspberry coulis.",
+      "thumbnail": "images/PR00061-thumbnail.jpg",
+      "hidden": false
+    },
+    {
       "id": "PR00008",
       "name": "Tagliatelle al Ragù",
       "chefId": "CHEF00002",
