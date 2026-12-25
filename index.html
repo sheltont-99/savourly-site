@@ -355,6 +355,29 @@
   .search-results mark{background:none;color:var(--gold);font-weight:600;}
   .search-results .grp{padding:10px 16px 4px;font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--cream-dim);border-bottom:none;}
   .search-results .grp:not(:first-child){border-top:1px solid rgba(217,169,61,0.18);margin-top:4px;}
+  .search-go{all:unset;cursor:pointer;display:flex;align-items:center;flex:none;color:inherit;}
+  .search-go:hover{color:var(--gold);}
+  .search-go:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px;}
+
+  /* ---------- SEARCH RESULTS PAGE ---------- */
+  .search-page{padding:32px 28px 96px;min-height:70vh;}
+  body:not([data-page="search"]) .search-page{display:none;}
+  .search-list{display:flex;flex-direction:column;margin-top:8px;max-width:860px;}
+  .sr-row{display:grid;grid-template-columns:220px 1fr;gap:22px;align-items:start;padding:22px 0;border-top:1px solid rgba(32,41,58,0.12);text-decoration:none;color:inherit;}
+  .sr-row:first-child{border-top:none;}
+  .sr-img{aspect-ratio:5/4;border-radius:10px;overflow:hidden;background:var(--indigo);display:flex;align-items:center;justify-content:center;color:var(--cream-dim);}
+  .sr-img img{width:100%;height:100%;object-fit:cover;display:block;}
+  .sr-row h3{font-size:1.25rem;line-height:1.25;}
+  .sr-row:hover h3{color:var(--gold);}
+  .sr-chef{font-size:0.82rem;color:var(--cream-dim);margin-top:4px;}
+  .sr-desc{margin-top:8px;color:var(--cream-dim);line-height:1.6;font-size:0.95rem;}
+  .sr-row mark{background:none;color:var(--gold);font-weight:600;}
+  @media (max-width:640px){
+    .search-page{padding:24px 20px 72px;}
+    .sr-row{grid-template-columns:116px 1fr;gap:14px;padding:16px 0;}
+    .sr-row h3{font-size:1.05rem;}
+    .sr-desc{font-size:0.88rem;}
+  }
 
   .page-search{
     position:relative;display:flex;align-items:center;gap:10px;
@@ -746,8 +769,8 @@
   <a class="brand" href="#"><img src="images/brand/savourly-logo-pill-rust.svg" alt="Savourly" width="138" height="48"></a>
   <div class="nav-menu" id="navMenu">
     <div class="nav-search" id="navSearch">
-      <svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.4"/><line x1="13.7" y1="13.7" x2="18" y2="18" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
       <input type="text" id="chefSearch" placeholder="Search chefs, recipes, ingredients…" aria-label="Search chefs, recipes or ingredients" autocomplete="off">
+      <button type="button" class="search-go" aria-label="Search"><svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.4"/><line x1="13.7" y1="13.7" x2="18" y2="18" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
       <div class="search-results" id="searchResults"></div>
     </div>
     <div class="nav-links">
@@ -892,13 +915,24 @@
       <h1>All chefs</h1>
       <p>Every kitchen currently publishing recipe cards on the platform.</p>
       <div class="page-search" id="chefsPageSearchWrap">
-        <svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.4"/><line x1="13.7" y1="13.7" x2="18" y2="18" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
         <input type="text" id="chefsPageSearch" placeholder="Search chefs, recipes or ingredients" aria-label="Search chefs, recipes or ingredients" autocomplete="off">
+        <button type="button" class="search-go" aria-label="Search"><svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.4"/><line x1="13.7" y1="13.7" x2="18" y2="18" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
         <div class="search-results" id="chefsPageResults" role="listbox"></div>
       </div>
     </div>
     <div class="chefs-grid" id="chefsGrid"></div>
     <p class="chefs-empty" id="chefsEmpty" hidden></p>
+  </div>
+</section>
+
+<section class="search-page" id="searchPage">
+  <div class="wrap">
+    <div class="chefs-page-head">
+      <a class="back-link" href="#">&larr; Back to Savourly</a>
+      <h1 id="searchTitle">Search</h1>
+      <p id="searchSummary"></p>
+    </div>
+    <div class="search-list" id="searchList"></div>
   </div>
 </section>
 
@@ -1108,10 +1142,10 @@
   function goToChef(i){ location.hash = chefHref(CHEFS[i]); }
   // Recipes match on their name first, then on any ingredient keyword (products.json "ingredients":
   // plain ingredient names only, no quantities or method). Hidden cards and hidden chefs never show.
-  function findRecipes(q){
+  function findRecipes(q, full){
     if(q.length < 2) return [];
     const terms = [q]; if(q.length > 3) terms.push(q.replace(/(es|s)$/, ''));
-    const named = [], viaIng = [];
+    const named = [], viaIng = [], viaChef = [];
     PRODUCT_LIST.forEach(p => {
       if(p.hidden || p.type !== 'card') return;
       const chef = CHEFS.find(c => c.id === p.chefId);
@@ -1120,11 +1154,29 @@
       if(n.includes(q)){ named.push({p, chef, how:null, first:n.startsWith(q) ? 0 : 1}); return; }
       const hits = (p.ingredients || []).filter(k => terms.some(t => k.includes(t))).sort((a, b) => a.length - b.length);
       if(hits.length) viaIng.push({p, chef, how:hits[0]});
+      else if(full && (chef.name.toLowerCase().includes(q) || (p.cuisine || '').toLowerCase().includes(q))) viaChef.push({p, chef, how:null});
     });
     named.sort((a, b) => a.first - b.first);
-    return named.concat(viaIng).slice(0, 8);
+    const all = named.concat(viaIng, viaChef);
+    return full ? all : all.slice(0, 8);
   }
   function goToRecipe(r){ location.hash = chefHref(r.chef) + '/' + slugify(r.p.name); }
+  // Results page (#search/<query>): every match as a classic list row, picture on the left, name then description.
+  function renderSearch(raw){
+    const text = raw.trim(), q = text.toLowerCase();
+    const res = q ? findRecipes(q, true) : [];
+    document.getElementById('searchTitle').textContent = text ? 'Results for “' + text + '”' : 'Search';
+    document.getElementById('searchSummary').textContent = res.length ? res.length + ' recipe' + (res.length > 1 ? 's' : '') + ' found' : '';
+    const stem = q.replace(/(es|s)$/, '');
+    document.getElementById('searchList').innerHTML = res.length ? res.map((r, k) =>
+      '<a class="sr-row" href="' + chefHref(r.chef) + '/' + slugify(r.p.name) + '">' +
+        '<div class="sr-img">' + (r.p.thumbnail ? '<img src="' + esc(r.p.thumbnail) + '" alt="' + esc(r.p.name) + '"' + (k < 4 ? '' : ' loading="lazy"') + '>' : '') + '</div>' +
+        '<div><h3>' + mark(r.p.name, q) + '</h3>' +
+          '<div class="sr-chef">' + esc(r.chef.name) + (r.how ? ' · contains ' + mark(r.how, stem) : '') + '</div>' +
+          '<p class="sr-desc">' + esc(r.p.description || '') + '</p></div>' +
+      '</a>').join('')
+      : '<p class="grid-note">' + (text ? 'No recipes match “' + esc(text) + '” yet. Try an ingredient like “egg”, a recipe name or a chef.' : 'Type a recipe, ingredient or chef in the search bar.') + '</p>';
+  }
   function attachTypeahead(input, box, wrapEl, onType){
     let items = [], active = -1;
     function close(){ box.classList.remove('open'); active = -1; input.setAttribute('aria-expanded','false'); }
@@ -1136,7 +1188,7 @@
       if(onType) onType(raw);
       if(!q){ box.innerHTML = ''; close(); return; }
       items = findChefs(q).map(i => ({chef:i})).concat(findRecipes(q).map(r => ({recipe:r})));
-      active = items.length ? 0 : -1;
+      active = -1;
       let html = '', lastGroup = '';
       items.forEach((it, k) => {
         const group = it.chef !== undefined ? 'Chefs' : 'Recipes';
@@ -1163,7 +1215,16 @@
     input.setAttribute('role','combobox'); input.setAttribute('aria-autocomplete','list'); input.setAttribute('aria-expanded','false');
     input.addEventListener('input', render);
     input.addEventListener('focus', () => { if(input.value.trim()) render(); });
+    function showResults(){
+      const raw = input.value.trim(); if(!raw) return;
+      input.blur(); close();
+      if(onType){ input.value = ''; onType(''); }
+      location.hash = '#search/' + encodeURIComponent(raw);
+    }
+    const goBtn = wrapEl.querySelector('.search-go');
+    if(goBtn) goBtn.addEventListener('click', e => { e.preventDefault(); showResults(); });
     input.addEventListener('keydown', e => {
+      if(e.key === 'Enter' && !(box.classList.contains('open') && active >= 0)){ e.preventDefault(); showResults(); return; }
       if(!box.classList.contains('open')) return;
       if(e.key === 'ArrowDown'){ e.preventDefault(); if(items.length){ active = (active + 1) % items.length; paint(); } }
       else if(e.key === 'ArrowUp'){ e.preventDefault(); if(items.length){ active = (active - 1 + items.length) % items.length; paint(); } }
@@ -1881,6 +1942,7 @@
     if(key === '') return 'About';
     const fixed = {'#recipes':'Recipes', '#chefs':'All chefs', '#boxes':'Recipe Boxes', '#contact':'Contact'};
     if(fixed[key]) return fixed[key];
+    if(key.startsWith('#search/')) return 'Search results';
     if(key.startsWith('#chef/')){ const c = CHEFS.find(c => c.slug === key.slice(6)); if(c) return c.name; }
     return 'Back';
   }
@@ -1911,12 +1973,13 @@
     const hash = location.hash;
     // The only way to reach Amara's page is through All Chefs → her tile (or a card link/search pick
     // that lands on it) — there is no direct "home" route to her any more. Landing ("About") is home.
-    let page = 'landing', chef = null, idx = -1, recipe = null;
+    let page = 'landing', chef = null, idx = -1, recipe = null, query = '';
     if(productOverlay.classList.contains('open')){ productOverlay.classList.remove('open'); cardBaseHash = null; }
     if(hash === '#chefs') page = 'chefs';
     else if(hash === '#boxes') page = 'boxes';
     else if(hash === '#recipes' || hash === '#discover') page = 'discover';
     else if(hash === '#contact') page = 'contact';
+    else if(hash.startsWith('#search/')){ page = 'search'; try { query = decodeURIComponent(hash.slice(8)); } catch(e){ query = hash.slice(8); } }
     else if(hash.startsWith('#card/')){ if(!CHEFS.find(c => c.handbuilt).hidden){ page = 'amara'; recipe = hash.slice(6); } }
     else if(hash.startsWith('#chef/')){
       const bits = hash.slice(6).split('/');
@@ -1925,12 +1988,13 @@
       else if(idx >= 0){ page = 'chef'; chef = CHEFS[idx]; recipe = bits[1] || null; }
     }
     document.body.dataset.page = page;
-    trackPage(page === 'chef' ? '#chef/' + chef.slug : page === 'amara' ? '#chef/' + CHEFS.find(c => c.handbuilt).slug
+    trackPage(page === 'search' ? hash : page === 'chef' ? '#chef/' + chef.slug : page === 'amara' ? '#chef/' + CHEFS.find(c => c.handbuilt).slug
       : page === 'landing' ? '' : page === 'discover' ? '#recipes' : '#' + page);
     if(page === 'chef') renderProfile(chef, idx);
     if(page === 'discover') renderDiscover();
+    if(page === 'search'){ renderSearch(query); document.getElementById('chefSearch').value = query; }
     const who = page === 'amara' ? 'Amara Osei' : (chef ? chef.name : null);
-    document.title = page === 'chefs' ? 'All Chefs — Savourly' : page === 'boxes' ? 'Recipe Boxes — Savourly' : page === 'discover' ? 'Recipes — Savourly' : page === 'contact' ? 'Contact Us and Returns — Savourly' : page === 'landing' ? 'About — Savourly' : who + ' — Recipe Cards';
+    document.title = page === 'search' ? 'Search — Savourly' : page === 'chefs' ? 'All Chefs — Savourly' : page === 'boxes' ? 'Recipe Boxes — Savourly' : page === 'discover' ? 'Recipes — Savourly' : page === 'contact' ? 'Contact Us and Returns — Savourly' : page === 'landing' ? 'About — Savourly' : who + ' — Recipe Cards';
     document.getElementById('footerName').textContent = '© 2026 ' + (who || 'Savourly');
     window.scrollTo(0,0);
     if(recipe) openCardFromLink(recipe);
