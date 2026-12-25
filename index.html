@@ -931,7 +931,7 @@
   <div class="wrap">
     <div class="chefs-page-head">
       <a class="back-link" href="#">&larr; Back to Savourly</a>
-      <h1>All chefs <small>by cuisine</small></h1>
+      <h1>All chefs</h1>
       <div class="cuisine-chips" id="chefCuisineChips"></div>
     </div>
     <div class="chef-rows" id="chefsGrid"></div>
@@ -1148,7 +1148,7 @@
     chipsEl.innerHTML = rows.map((r, i) => '<button type="button" class="cuisine-chip" data-row="' + i + '">' + esc(r.cuisine) + '</button>').join('');
     rowsEl.innerHTML = rows.map((r, i) =>
       '<div class="cuisine-row chef-row" id="chefRow' + i + '">' +
-        '<div class="cuisine-row-head"><div><h2>' + esc(r.cuisine) + '</h2>' +
+        '<div class="cuisine-row-head"><div><h2>' + esc(r.cuisine) + (r.note ? '' : ' dishes') + '</h2>' +
           '<div class="meta">' + r.chefs.length + ' chef' + (r.chefs.length > 1 ? 's' : '') + (r.note ? ' · ' + r.note : '') + '</div></div>' +
           '<div class="row-arrows"><button type="button" class="row-arrow" data-dir="-1" aria-label="Scroll ' + esc(r.cuisine) + ' left">' + ARROW_L + '</button>' +
           '<button type="button" class="row-arrow" data-dir="1" aria-label="Scroll ' + esc(r.cuisine) + ' right">' + ARROW_R + '</button></div>' +
