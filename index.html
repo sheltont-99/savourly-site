@@ -353,6 +353,8 @@
   .search-results a em{font-style:normal;color:var(--cream-dim);font-weight:400;}
   .search-results a.active{background:rgba(217,169,61,0.14);}
   .search-results mark{background:none;color:var(--gold);font-weight:600;}
+  .search-results .grp{padding:10px 16px 4px;font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--cream-dim);border-bottom:none;}
+  .search-results .grp:not(:first-child){border-top:1px solid rgba(217,169,61,0.18);margin-top:4px;}
 
   .page-search{
     position:relative;display:flex;align-items:center;gap:10px;
@@ -745,7 +747,7 @@
   <div class="nav-menu" id="navMenu">
     <div class="nav-search" id="navSearch">
       <svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.4"/><line x1="13.7" y1="13.7" x2="18" y2="18" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-      <input type="text" id="chefSearch" placeholder="Search chefs on Savourly…" aria-label="Search chefs" autocomplete="off">
+      <input type="text" id="chefSearch" placeholder="Search chefs, recipes, ingredients…" aria-label="Search chefs, recipes or ingredients" autocomplete="off">
       <div class="search-results" id="searchResults"></div>
     </div>
     <div class="nav-links">
@@ -891,7 +893,7 @@
       <p>Every kitchen currently publishing recipe cards on the platform.</p>
       <div class="page-search" id="chefsPageSearchWrap">
         <svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.4"/><line x1="13.7" y1="13.7" x2="18" y2="18" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-        <input type="text" id="chefsPageSearch" placeholder="Search chefs or cuisines" aria-label="Search chefs" autocomplete="off">
+        <input type="text" id="chefsPageSearch" placeholder="Search chefs, recipes or ingredients" aria-label="Search chefs, recipes or ingredients" autocomplete="off">
         <div class="search-results" id="chefsPageResults" role="listbox"></div>
       </div>
     </div>
@@ -1104,33 +1106,59 @@
     return starts.concat(contains);
   }
   function goToChef(i){ location.hash = chefHref(CHEFS[i]); }
+  // Recipes match on their name first, then on any ingredient keyword (products.json "ingredients":
+  // plain ingredient names only, no quantities or method). Hidden cards and hidden chefs never show.
+  function findRecipes(q){
+    if(q.length < 2) return [];
+    const terms = [q]; if(q.length > 3) terms.push(q.replace(/(es|s)$/, ''));
+    const named = [], viaIng = [];
+    PRODUCT_LIST.forEach(p => {
+      if(p.hidden || p.type !== 'card') return;
+      const chef = CHEFS.find(c => c.id === p.chefId);
+      if(!chef || chef.hidden) return;
+      const n = p.name.toLowerCase();
+      if(n.includes(q)){ named.push({p, chef, how:null, first:n.startsWith(q) ? 0 : 1}); return; }
+      const hits = (p.ingredients || []).filter(k => terms.some(t => k.includes(t))).sort((a, b) => a.length - b.length);
+      if(hits.length) viaIng.push({p, chef, how:hits[0]});
+    });
+    named.sort((a, b) => a.first - b.first);
+    return named.concat(viaIng).slice(0, 8);
+  }
+  function goToRecipe(r){ location.hash = chefHref(r.chef) + '/' + slugify(r.p.name); }
   function attachTypeahead(input, box, wrapEl, onType){
     let items = [], active = -1;
     function close(){ box.classList.remove('open'); active = -1; input.setAttribute('aria-expanded','false'); }
     function paint(){
-      box.querySelectorAll('[data-i]').forEach((el, k) => el.classList.toggle('active', k === active));
+      box.querySelectorAll('[data-k]').forEach((el, k) => el.classList.toggle('active', k === active));
     }
     function render(){
       const raw = input.value, q = raw.trim().toLowerCase();
       if(onType) onType(raw);
       if(!q){ box.innerHTML = ''; close(); return; }
-      items = findChefs(q); active = items.length ? 0 : -1;
-      box.innerHTML = items.length
-        ? items.map(i => {
-            const c = CHEFS[i];
-            return '<a href="#" role="option" data-i="' + i + '">' +
-              '<b>' + mark(c.name, q) + '</b>' +
-              '<span>' + mark(c.cuisine, q) + '</span></a>';
-          }).join('')
-        : '<div class="none">No chefs match “' + esc(raw.trim()) + '” on Savourly yet.</div>';
+      items = findChefs(q).map(i => ({chef:i})).concat(findRecipes(q).map(r => ({recipe:r})));
+      active = items.length ? 0 : -1;
+      let html = '', lastGroup = '';
+      items.forEach((it, k) => {
+        const group = it.chef !== undefined ? 'Chefs' : 'Recipes';
+        if(group !== lastGroup){ html += '<div class="grp">' + group + '</div>'; lastGroup = group; }
+        if(it.chef !== undefined){
+          const c = CHEFS[it.chef];
+          html += '<a href="#" role="option" data-k="' + k + '"><b>' + mark(c.name, q) + '</b><span>' + mark(c.cuisine, q) + '</span></a>';
+        } else {
+          const r = it.recipe;
+          html += '<a href="#" role="option" data-k="' + k + '"><b>' + mark(r.p.name, q) + '</b><span>' + esc(r.chef.name) +
+            (r.how ? ' · contains ' + mark(r.how, q.replace(/(es|s)$/, '')) : '') + '</span></a>';
+        }
+      });
+      box.innerHTML = html || '<div class="none">No chefs, recipes or ingredients match “' + esc(raw.trim()) + '” on Savourly yet.</div>';
       box.classList.add('open'); input.setAttribute('aria-expanded','true');
       paint();
     }
-    function pick(i){
+    function pick(it){
       input.blur(); close(); input.value = ''; if(onType) onType('');
       const nm = document.getElementById('navMenu'), nt = document.getElementById('navToggle');
       nm.classList.remove('open'); nt.setAttribute('aria-expanded','false');
-      goToChef(i);
+      if(it.chef !== undefined) goToChef(it.chef); else goToRecipe(it.recipe);
     }
     input.setAttribute('role','combobox'); input.setAttribute('aria-autocomplete','list'); input.setAttribute('aria-expanded','false');
     input.addEventListener('input', render);
@@ -1144,8 +1172,8 @@
     });
     box.addEventListener('mousedown', e => e.preventDefault()); // keep focus while clicking
     box.addEventListener('click', e => {
-      const a = e.target.closest('[data-i]'); if(!a) return;
-      e.preventDefault(); pick(+a.dataset.i);
+      const a = e.target.closest('[data-k]'); if(!a) return;
+      e.preventDefault(); pick(items[+a.dataset.k]);
     });
     document.addEventListener('click', e => { if(!wrapEl.contains(e.target)) close(); });
   }
