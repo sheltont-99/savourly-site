@@ -369,7 +369,15 @@
   .sr-img img{width:100%;height:100%;object-fit:cover;display:block;}
   .sr-row h3{font-size:1.25rem;line-height:1.25;}
   .sr-row:hover h3{color:var(--gold);}
-  .sr-chef{font-size:0.82rem;color:var(--cream-dim);margin-top:4px;}
+  .sr-chef{font-size:0.82rem;color:var(--cream-dim);margin-top:6px;display:flex;align-items:center;gap:8px;}
+  .sr-count{display:block;width:fit-content;margin-top:14px;padding:7px 14px;border:1px solid rgba(185,134,43,0.5);background:var(--indigo);border-radius:10px;font-size:0.85rem;font-weight:500;color:var(--cream);}
+  .sr-count[hidden]{display:none;}
+  .chef-dot{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;border:1.5px solid var(--gold);background:#3A2318;color:#F2EAD9;font-family:'Fraunces',serif;font-weight:700;font-size:0.62rem;line-height:1;}
+  .chef-dot img{width:100%;height:100%;object-fit:cover;display:block;}
+  .chef-dot.sm{width:22px;height:22px;font-size:0.5rem;border-width:1px;}
+  .sr-name{display:flex;align-items:center;gap:10px;}
+  .sr-by{display:inline-flex;align-items:center;gap:7px;}
+  .search-results .sr-name + span{padding-left:38px;}
   .sr-desc{margin-top:8px;color:var(--cream-dim);line-height:1.6;font-size:0.95rem;}
   .sr-row mark{background:none;color:var(--gold);font-weight:600;}
   @media (max-width:640px){
@@ -929,8 +937,7 @@
   <div class="wrap">
     <div class="chefs-page-head">
       <a class="back-link" href="#">&larr; Back to Savourly</a>
-      <h1 id="searchTitle">Search</h1>
-      <p id="searchSummary"></p>
+      <div class="sr-count" id="searchSummary" hidden></div>
     </div>
     <div class="search-list" id="searchList"></div>
   </div>
@@ -1160,22 +1167,28 @@
     const all = named.concat(viaIng, viaChef);
     return full ? all : all.slice(0, 8);
   }
+  // Small round chef picture (their photo, or initials) used beside chef names in search
+  function chefDotHTML(chef, small){
+    const initials = chef.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    return '<span class="chef-dot' + (small ? ' sm' : '') + '">' + (chef.photo ? '<img src="' + esc(chef.photo) + '" alt="" loading="lazy" decoding="async">' : esc(initials)) + '</span>';
+  }
   function goToRecipe(r){ location.hash = chefHref(r.chef) + '/' + slugify(r.p.name); }
   // Results page (#search/<query>): every match as a classic list row, picture on the left, name then description.
   function renderSearch(raw){
     const text = raw.trim(), q = text.toLowerCase();
     const res = q ? findRecipes(q, true) : [];
-    document.getElementById('searchTitle').textContent = text ? 'Results for “' + text + '”' : 'Search';
-    document.getElementById('searchSummary').textContent = res.length ? res.length + ' recipe' + (res.length > 1 ? 's' : '') + ' found' : '';
+    const countEl = document.getElementById('searchSummary');
+    countEl.hidden = !text;
+    countEl.textContent = res.length ? res.length + ' recipe' + (res.length > 1 ? 's' : '') + ' found' : 'No recipes found';
     const stem = q.replace(/(es|s)$/, '');
     document.getElementById('searchList').innerHTML = res.length ? res.map((r, k) =>
       '<a class="sr-row" href="' + chefHref(r.chef) + '/' + slugify(r.p.name) + '">' +
         '<div class="sr-img">' + (r.p.thumbnail ? '<img src="' + esc(r.p.thumbnail) + '" alt="' + esc(r.p.name) + '"' + (k < 4 ? '' : ' loading="lazy"') + '>' : '') + '</div>' +
         '<div><h3>' + mark(r.p.name, q) + '</h3>' +
-          '<div class="sr-chef">' + esc(r.chef.name) + (r.how ? ' · contains ' + mark(r.how, stem) : '') + '</div>' +
+          '<div class="sr-chef">' + chefDotHTML(r.chef, true) + '<span>' + esc(r.chef.name) + (r.how ? ' · contains ' + mark(r.how, stem) : '') + '</span></div>' +
           '<p class="sr-desc">' + esc(r.p.description || '') + '</p></div>' +
       '</a>').join('')
-      : '<p class="grid-note">' + (text ? 'No recipes match “' + esc(text) + '” yet. Try an ingredient like “egg”, a recipe name or a chef.' : 'Type a recipe, ingredient or chef in the search bar.') + '</p>';
+      : '<p class="grid-note">' + (text ? 'Nothing matches your search yet. Try an ingredient like egg, a recipe name or a chef.' : 'Type a recipe, ingredient or chef in the search bar.') + '</p>';
   }
   function attachTypeahead(input, box, wrapEl, onType){
     let items = [], active = -1;
@@ -1195,11 +1208,11 @@
         if(group !== lastGroup){ html += '<div class="grp">' + group + '</div>'; lastGroup = group; }
         if(it.chef !== undefined){
           const c = CHEFS[it.chef];
-          html += '<a href="#" role="option" data-k="' + k + '"><b>' + mark(c.name, q) + '</b><span>' + mark(c.cuisine, q) + '</span></a>';
+          html += '<a href="#" role="option" data-k="' + k + '"><div class="sr-name">' + chefDotHTML(c) + '<b>' + mark(c.name, q) + '</b></div><span>' + mark(c.cuisine, q) + '</span></a>';
         } else {
           const r = it.recipe;
-          html += '<a href="#" role="option" data-k="' + k + '"><b>' + mark(r.p.name, q) + '</b><span>' + esc(r.chef.name) +
-            (r.how ? ' · contains ' + mark(r.how, q.replace(/(es|s)$/, '')) : '') + '</span></a>';
+          html += '<a href="#" role="option" data-k="' + k + '"><b>' + mark(r.p.name, q) + '</b><span class="sr-by">' + chefDotHTML(r.chef, true) + '<span>' + esc(r.chef.name) +
+            (r.how ? ' · contains ' + mark(r.how, q.replace(/(es|s)$/, '')) : '') + '</span></span></a>';
         }
       });
       box.innerHTML = html || '<div class="none">No chefs, recipes or ingredients match “' + esc(raw.trim()) + '” on Savourly yet.</div>';
@@ -1969,6 +1982,7 @@
     history.go(-((info.skip || 0) + 1));
   });
   function route(){
+    document.querySelectorAll('.search-results.open').forEach(r => r.classList.remove('open'));
     navMenu.classList.remove('open'); navToggle.setAttribute('aria-expanded','false');
     const hash = location.hash;
     // The only way to reach Amara's page is through All Chefs → her tile (or a card link/search pick
