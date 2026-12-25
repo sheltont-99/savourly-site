@@ -319,7 +319,7 @@
   }
 
   .nav-search{
-    position:relative;
+    position:relative;border-radius:12px;
     display:flex;align-items:center;gap:9px;
     flex:1;max-width:280px;margin:0 32px;
     padding:8px 14px;border:1px solid rgba(32,41,58,0.18);
@@ -334,7 +334,7 @@
   .nav-search input::placeholder{color:var(--cream-dim);}
 
   .search-results{
-    display:none;position:absolute;top:calc(100% + 10px);left:0;right:0;
+    display:none;position:absolute;top:calc(100% + 10px);left:0;right:0;border-radius:12px;overflow:hidden;
     background:var(--indigo);border:1px solid rgba(32,41,58,0.12);
     box-shadow:0 20px 40px -16px rgba(32,41,58,0.25);z-index:20;
   }
@@ -403,7 +403,11 @@
   .chef-row[hidden]{display:none;}
   .chef-track{gap:20px;}
   .chef-track .chef-card{flex:0 0 120px;scroll-snap-align:start;}
-  .chefs .cuisine-row:first-child{margin-top:34px;}
+  .chefs .chefs-page-head{margin-bottom:20px;}
+  .chefs .chef-row{margin-top:14px;}
+  .chefs .chef-row:first-child{margin-top:22px;}
+  .chefs .chef-track{padding-bottom:8px;}
+  .chefs .cuisine-chips{margin-top:16px;}
   .chef-card.flash .chef-avatar{animation:chefFlash 1.2s ease;}
   @keyframes chefFlash{0%,100%{box-shadow:0 10px 20px -10px rgba(32,41,58,0.3);}30%{box-shadow:0 0 0 4px var(--gold),0 10px 20px -10px rgba(32,41,58,0.3);}}
 
@@ -527,6 +531,7 @@
   .chef-card-name .current{display:block;font-weight:400;font-size:0.72rem;color:var(--gold);margin-top:2px;}
 
   .chefs-page-head{margin-bottom:44px;}
+  .chefs-page-head h1 small{font-size:0.4em;font-weight:400;color:var(--cream-dim);letter-spacing:0;margin-left:6px;}
   .chefs-page-head h1{font-size:clamp(2.2rem,4.5vw,3.2rem);line-height:1.1;letter-spacing:-0.01em;margin-top:12px;}
   .chefs-page-head p{color:var(--cream-dim);margin-top:10px;max-width:46ch;line-height:1.6;}
   .back-link{font-size:0.9rem;color:var(--gold);text-decoration:none;}
@@ -926,17 +931,10 @@
   <div class="wrap">
     <div class="chefs-page-head">
       <a class="back-link" href="#">&larr; Back to Savourly</a>
-      <h1>All chefs</h1>
-      <p>Every kitchen currently publishing recipe cards on the platform.</p>
-      <div class="page-search" id="chefsPageSearchWrap">
-        <input type="text" id="chefsPageSearch" placeholder="Search chefs, recipes or ingredients" aria-label="Search chefs, recipes or ingredients" autocomplete="off">
-        <button type="button" class="search-go" aria-label="Search"><svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.4"/><line x1="13.7" y1="13.7" x2="18" y2="18" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
-        <div class="search-results" id="chefsPageResults" role="listbox"></div>
-      </div>
+      <h1>All chefs <small>by cuisine</small></h1>
       <div class="cuisine-chips" id="chefCuisineChips"></div>
     </div>
     <div class="chef-rows" id="chefsGrid"></div>
-    <p class="chefs-empty" id="chefsEmpty" hidden></p>
   </div>
 </section>
 
@@ -1301,21 +1299,7 @@
     document.addEventListener('click', e => { if(!wrapEl.contains(e.target)) close(); });
   }
 
-  function filterGrid(raw){
-    const q = raw.trim().toLowerCase();
-    let shown = 0;
-    document.querySelectorAll('.chef-card').forEach(card => {
-      const c = CHEFS[+card.dataset.i];
-      const hit = !c.hidden && (!q || c.name.toLowerCase().includes(q) || c.cuisine.toLowerCase().includes(q));
-      card.hidden = !hit; if(hit) shown++;
-    });
-    document.querySelectorAll('#chefsGrid .chef-row').forEach(row => { row.hidden = !row.querySelector('.chef-card:not([hidden])'); });
-    const empty = document.getElementById('chefsEmpty');
-    if(empty){ empty.hidden = shown > 0; empty.textContent = 'No chefs match “' + raw.trim() + '” on Savourly yet.'; }
-  }
-
   attachTypeahead(document.getElementById('chefSearch'), document.getElementById('searchResults'), document.getElementById('navSearch'));
-  attachTypeahead(document.getElementById('chefsPageSearch'), document.getElementById('chefsPageResults'), document.getElementById('chefsPageSearchWrap'), filterGrid);
 
   // Checkout worker: set this once you've deployed it (see /worker/README.md).
   // Left blank, the site falls back to the old fake "Order confirmed" demo screen.
@@ -1455,7 +1439,6 @@
       PRODUCT_LIST = data.products;
       PRODUCTS = Object.fromEntries(PRODUCT_LIST.map(p => [p.id, p]));
       renderChefsPage();
-      filterGrid('');
       if(typeof data.postage === 'number') POSTAGE = data.postage;
       document.getElementById('amaraGrid').innerHTML = chefCardsHTML(CHEFS.find(c => c.handbuilt).id);
       warmPreviews(document.getElementById('amaraGrid'));
