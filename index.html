@@ -400,6 +400,10 @@
   .page-search .search-results{border-radius:12px;overflow:hidden;top:calc(100% + 8px);}
   .chefs-empty{color:var(--cream-dim);margin-top:10px;}
   .chef-card[hidden]{display:none;}
+  .chef-row[hidden]{display:none;}
+  .chef-track{gap:20px;}
+  .chef-track .chef-card{flex:0 0 120px;scroll-snap-align:start;}
+  .chefs .cuisine-row:first-child{margin-top:34px;}
   .chef-card.flash .chef-avatar{animation:chefFlash 1.2s ease;}
   @keyframes chefFlash{0%,100%{box-shadow:0 10px 20px -10px rgba(32,41,58,0.3);}30%{box-shadow:0 0 0 4px var(--gold),0 10px 20px -10px rgba(32,41,58,0.3);}}
 
@@ -637,6 +641,8 @@
   @media (max-width:820px){ .chefs-grid{grid-template-columns:repeat(4,1fr);} }
   @media (max-width:520px){
     .chefs{padding-top:44px;}
+    .chefs .cuisine-chips{display:none;}
+    .chef-track{padding-left:56px;padding-right:28px;scroll-padding-left:56px;}
     .chefs-grid{grid-template-columns:repeat(2,1fr);gap:26px 16px;}
     .chef-avatar{width:120px;height:120px;}
   }
@@ -927,8 +933,9 @@
         <button type="button" class="search-go" aria-label="Search"><svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.4"/><line x1="13.7" y1="13.7" x2="18" y2="18" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
         <div class="search-results" id="chefsPageResults" role="listbox"></div>
       </div>
+      <div class="cuisine-chips" id="chefCuisineChips"></div>
     </div>
-    <div class="chefs-grid" id="chefsGrid"></div>
+    <div class="chef-rows" id="chefsGrid"></div>
     <p class="chefs-empty" id="chefsEmpty" hidden></p>
   </div>
 </section>
@@ -1115,17 +1122,59 @@
     'linear-gradient(155deg,#8A6A2E,#3A2C10)'
   ];
   const CHEF_ICON_SVG = '<svg viewBox="0 0 120 120"><path d="M60 18c15 0 24 11 24 22 0 7-3 12-8 15v13H44V55c-5-3-8-8-8-15 0-11 9-22 24-22z"/><path d="M38 80c0-9 10-16 22-16s22 7 22 16v12H38V80z"/></svg>';
-  const chefsGrid = document.getElementById('chefsGrid');
-  if(chefsGrid){
-    chefsGrid.innerHTML = CHEFS.map((c, i) =>
-      '<a class="chef-card" data-i="' + i + '" href="' + chefHref(c) + '">' +
-        (c.photo
-          ? '<div class="chef-avatar" style="background:center/cover no-repeat url(' + esc(c.photo) + ')"></div>'
-          : '<div class="chef-avatar" style="background:' + CHEF_AVATAR_GRADIENTS[i % CHEF_AVATAR_GRADIENTS.length] + '">' + CHEF_ICON_SVG + '</div>') +
-        '<div class="chef-card-name">' + c.name + '</div>' +
-      '</a>'
-    ).join('');
+  // All Chefs page: one swipeable row per cuisine (the cuisine of each card in products.json), same tiles as before.
+  // A chef with cards in two cuisines appears in both rows. Chefs with no cards yet go in a last "New chefs" row.
+  function chefCardHTML(c, i){
+    return '<a class="chef-card" data-i="' + i + '" href="' + chefHref(c) + '">' +
+      (c.photo
+        ? '<div class="chef-avatar" style="background:center/cover no-repeat url(' + esc(c.photo) + ')"></div>'
+        : '<div class="chef-avatar" style="background:' + CHEF_AVATAR_GRADIENTS[i % CHEF_AVATAR_GRADIENTS.length] + '">' + CHEF_ICON_SVG + '</div>') +
+      '<div class="chef-card-name">' + c.name + '</div>' +
+    '</a>';
   }
+  function renderChefsPage(){
+    const rowsEl = document.getElementById('chefsGrid'), chipsEl = document.getElementById('chefCuisineChips');
+    if(!rowsEl) return;
+    const byCuisine = {}, placed = new Set();
+    CHEFS.forEach((c, i) => {
+      if(c.hidden) return;
+      PRODUCT_LIST.forEach(p => {
+        if(p.chefId !== c.id || p.type !== 'card' || p.hidden || !p.cuisine) return;
+        (byCuisine[p.cuisine] = byCuisine[p.cuisine] || new Set()).add(i); placed.add(i);
+      });
+    });
+    const rows = Object.entries(byCuisine).map(([cuisine, set]) => ({cuisine, chefs:[...set].sort((a, b) => a - b)}))
+      .sort((a, b) => b.chefs.length - a.chefs.length || a.cuisine.localeCompare(b.cuisine));
+    const fresh = CHEFS.map((c, i) => i).filter(i => !CHEFS[i].hidden && !placed.has(i));
+    if(fresh.length) rows.push({cuisine:'New chefs', chefs:fresh, note:'cards coming soon'});
+    chipsEl.innerHTML = rows.map((r, i) => '<button type="button" class="cuisine-chip" data-row="' + i + '">' + esc(r.cuisine) + '</button>').join('');
+    rowsEl.innerHTML = rows.map((r, i) =>
+      '<div class="cuisine-row chef-row" id="chefRow' + i + '">' +
+        '<div class="cuisine-row-head"><div><h2>' + esc(r.cuisine) + '</h2>' +
+          '<div class="meta">' + r.chefs.length + ' chef' + (r.chefs.length > 1 ? 's' : '') + (r.note ? ' · ' + r.note : '') + '</div></div>' +
+          '<div class="row-arrows"><button type="button" class="row-arrow" data-dir="-1" aria-label="Scroll ' + esc(r.cuisine) + ' left">' + ARROW_L + '</button>' +
+          '<button type="button" class="row-arrow" data-dir="1" aria-label="Scroll ' + esc(r.cuisine) + ' right">' + ARROW_R + '</button></div>' +
+        '</div>' +
+        '<div class="row-track chef-track">' + r.chefs.map(i => chefCardHTML(CHEFS[i], i)).join('') + '</div>' +
+      '</div>').join('');
+    rowsEl.querySelectorAll('.row-track').forEach(track => {
+      const arrows = track.previousElementSibling.querySelectorAll('.row-arrow');
+      const sync = () => {
+        arrows[0].disabled = track.scrollLeft < 4;
+        arrows[1].disabled = track.scrollLeft + track.clientWidth > track.scrollWidth - 4;
+        arrows[0].parentElement.style.visibility = track.scrollWidth > track.clientWidth + 4 ? '' : 'hidden'; // nothing to scroll
+      };
+      track.addEventListener('scroll', sync, {passive: true});
+      if('ResizeObserver' in window) new ResizeObserver(sync).observe(track);
+      requestAnimationFrame(sync);
+    });
+  }
+  document.getElementById('chefsPage').addEventListener('click', e => {
+    const chip = e.target.closest('.cuisine-chip');
+    if(chip){ document.getElementById('chefRow' + chip.dataset.row).scrollIntoView({behavior:'smooth', block:'start'}); return; }
+    const arrow = e.target.closest('.row-arrow');
+    if(arrow){ const track = arrow.closest('.chef-row').querySelector('.row-track'); track.scrollBy({left: +arrow.dataset.dir * track.clientWidth * 0.85}); }
+  });
 
   // ---------- Assisted chef search (nav + All Chefs page) ----------
   const EUROPE_LAND = 'M302,3L306,4L300,9L298,6ZM365,243L369,244L380,242L387,243L375,248L374,246L363,245ZM353,208L359,210L362,214L352,210ZM283,16L283,20L279,26L278,19L280,16ZM248,42L246,46L244,54L243,49L240,49L238,44L241,41L248,39ZM236,45L237,50L233,50L232,46ZM184,215L187,215L184,220L178,217L185,213ZM238,203L239,207L238,219L234,221L232,225L228,221L229,215L226,203L229,204L234,199ZM235,182L236,189L234,198L231,196L228,188ZM289,227L286,236L288,241L287,244L282,244L263,235L265,230L273,232ZM156,11L151,17L149,21L154,20L161,21L163,23L157,33L153,34L156,35L152,38L156,39L161,44L163,53L170,61L169,62L172,71L170,74L176,74L180,76L180,79L177,86L173,87L173,90L177,91L177,93L169,97L162,96L158,94L154,97L147,95L144,96L141,100L139,97L131,100L131,98L140,89L147,90L152,85L146,88L138,83L136,84L134,81L140,78L143,75L143,71L139,71L143,67L149,66L152,58L150,59L148,55L150,49L146,51L139,49L143,43L143,37L139,39L136,43L138,36L142,29L139,31L136,28L140,23L141,16L144,17L143,13L145,10L157,10ZM127,45L134,44L136,51L135,55L130,57L131,69L127,76L119,76L110,80L103,80L104,76L101,75L101,72L107,69L110,63L106,58L109,52L108,50L117,52L120,48L117,47L121,43L125,43ZM97,262L98,261L103,251L108,252L112,258L116,260L126,260L133,262L97,262ZM138,262L151,256L156,256L160,252L167,250L178,249L189,247L197,247L203,249L212,245L216,246L218,245L225,247L232,245L240,241L244,242L246,248L252,243L253,246L248,252L248,257L252,259L253,262L138,262ZM416,222L413,223L408,222L406,219L399,220L394,223L398,218L391,220L392,218L387,214L387,210L378,209L385,206L381,204L382,201L379,198L379,195L374,197L373,192L376,186L382,186L394,181L393,179L399,176L392,175L394,172L409,168L415,159L416,158L416,222ZM416,128L413,128L412,122L403,122L409,113L405,112L400,115L395,114L399,109L392,111L387,114L385,122L381,126L383,129L384,134L380,136L379,134L379,142L380,152L377,155L378,160L376,163L381,167L385,172L392,173L390,176L385,176L380,179L373,191L376,184L370,185L368,184L361,184L351,189L353,192L349,195L343,193L344,198L351,205L348,206L346,210L359,214L361,220L357,218L352,220L357,224L351,224L354,229L350,236L346,231L345,234L342,231L341,226L337,224L341,218L351,220L353,217L346,215L335,218L331,212L327,210L322,203L318,201L316,197L316,185L310,181L300,176L293,171L285,170L278,163L280,163L275,159L275,155L270,153L268,158L265,156L265,149L255,153L257,158L255,161L257,166L266,172L271,181L281,188L287,187L288,193L298,195L305,199L310,204L310,207L305,203L297,202L295,209L300,213L301,217L297,221L297,224L294,230L291,230L292,222L294,221L288,208L281,206L279,202L274,201L270,197L265,197L261,195L245,181L239,169L229,165L224,171L217,174L212,179L209,180L201,176L197,177L193,174L187,179L185,181L187,188L186,192L176,199L168,201L155,216L156,221L159,225L152,231L149,237L145,237L137,245L118,243L111,245L106,249L103,246L100,237L97,234L89,235L79,233L81,229L83,218L78,214L81,208L83,206L90,191L90,182L92,178L91,172L89,170L93,166L98,166L103,163L106,166L118,168L126,171L134,171L143,174L150,172L156,149L155,143L151,141L147,130L132,122L135,121L132,117L143,115L147,118L149,117L156,118L154,107L158,107L158,110L165,112L169,111L168,108L175,105L178,103L178,97L180,95L189,91L194,92L191,89L196,89L194,87L198,81L199,76L208,70L213,69L216,67L221,67L224,68L225,64L227,64L225,59L226,57L225,55L224,48L221,46L221,35L224,36L224,34L222,32L223,30L229,28L231,24L234,22L233,34L237,35L237,38L234,39L233,43L230,47L229,52L234,57L239,58L239,62L242,63L249,57L257,59L258,62L272,56L274,53L284,48L287,52L292,52L294,46L301,44L299,35L297,24L299,16L303,13L311,19L314,17L313,10L313,4L309,5L306,0L416,0ZM276,0L277,3L269,10L269,18L270,26L268,36L260,37L258,41L258,46L250,46L250,42L247,37L249,33L246,30L241,22L238,14L237,7L235,6L233,2L231,9L229,9L222,17L216,20L211,19L206,14L206,9L210,3L204,7L204,2L209,0L208,0L276,0ZM205,0L203,2L203,0L205,0ZM281,252L281,252L281,252ZM273,202L273,202L273,202ZM261,246L261,246L261,246ZM210,69L210,69L210,69ZM208,69L208,69L208,69ZM202,71L202,71L202,71ZM204,70L204,70L204,70ZM291,175L291,175L291,175ZM295,173L295,173L295,173ZM292,172L292,172L292,172ZM149,108L149,108L149,108ZM152,112L152,112L152,112ZM277,3L277,3L277,3ZM397,115L397,115L397,115ZM302,0L303,1L303,1L301,3L298,1L298,0L302,0ZM306,3L306,3L306,3ZM398,230L396,228L400,224ZM394,237L394,237L394,237ZM396,224L396,224L396,224ZM388,222L388,222L388,222ZM388,224L388,224L388,224ZM376,225L376,225L376,225ZM373,224L373,224L373,224ZM377,231L377,231L377,231ZM375,228L375,228L375,228ZM384,213L384,213L384,213ZM378,218L378,218L378,218ZM379,226L379,226L379,226ZM385,227L385,227L385,227ZM364,221L364,221L364,221ZM365,223L365,223L365,223ZM368,229L368,229L368,229ZM369,221L369,221L369,221ZM369,218L369,218L369,218ZM372,219L372,219L372,219ZM369,227L369,227L369,227ZM377,210L377,210L377,210ZM376,198L379,201L372,201ZM356,206L356,206L356,206ZM356,205L356,205L356,205ZM364,207L364,207L364,207ZM368,188L368,188L368,188ZM367,193L367,193L367,193ZM360,188L360,188L360,188ZM371,191L371,191L371,191ZM143,57L143,57L143,57ZM133,29L133,29L133,29ZM140,43L140,43L140,43ZM138,33L135,33L136,29ZM135,37L135,37L135,37ZM136,38L136,38L136,38ZM156,8L156,8L156,8ZM143,66L143,66L143,66ZM160,4L160,4L160,4ZM158,9L158,9L158,9ZM157,6L157,6L157,6ZM159,4L159,4L159,4ZM139,11L137,14L133,17L134,11L139,9ZM136,26L136,26L136,26ZM138,20L140,23L138,25L134,20ZM132,17L132,17L132,17ZM130,23L130,23L130,23ZM108,54L108,54L108,54ZM129,25L129,25L129,25ZM284,15L284,15L284,15ZM271,34L270,31L273,23ZM264,49L264,49L264,49ZM256,57L254,59L254,54ZM248,51L248,51L248,51ZM249,44L249,44L249,44ZM241,53L241,53L241,53ZM236,53L236,53L236,53ZM233,53L233,53L233,53ZM237,54L237,54L237,54ZM236,43L236,43L236,43ZM241,58L241,58L241,58ZM238,27L238,27L238,27ZM222,55L222,55L222,55ZM155,147L155,147L155,147ZM160,97L160,97L160,97ZM201,73L201,73L201,73ZM243,182L243,182L243,182ZM229,223L229,223L229,223ZM227,202L227,202L227,202ZM194,215L194,215L194,215ZM171,227L171,227L171,227ZM170,224L170,224L170,224ZM284,254L284,254L284,254ZM279,165L279,165L279,165ZM274,156L274,156L274,156ZM275,158L275,158L275,158ZM278,163L278,163L278,163ZM279,167L279,167L279,167ZM280,166L280,166L280,166ZM272,160L272,160L272,160ZM299,177L299,177L299,177ZM331,219L331,219L331,219ZM335,225L335,225L335,225ZM331,217L331,217L331,217ZM332,219L332,219L332,219ZM325,209L325,209L325,209ZM357,219L357,219L357,219ZM357,238L357,238L357,238ZM194,87L194,87L194,87ZM224,55L224,55L224,55ZM213,68L213,68L213,68ZM373,220L373,220L373,220ZM367,225L367,225L367,225Z';
@@ -1260,6 +1309,7 @@
       const hit = !c.hidden && (!q || c.name.toLowerCase().includes(q) || c.cuisine.toLowerCase().includes(q));
       card.hidden = !hit; if(hit) shown++;
     });
+    document.querySelectorAll('#chefsGrid .chef-row').forEach(row => { row.hidden = !row.querySelector('.chef-card:not([hidden])'); });
     const empty = document.getElementById('chefsEmpty');
     if(empty){ empty.hidden = shown > 0; empty.textContent = 'No chefs match “' + raw.trim() + '” on Savourly yet.'; }
   }
@@ -1402,9 +1452,10 @@
       const hiddenChefs = new Set((data.chefs || []).filter(c => c.hidden).map(c => c.id));
       CHEFS.forEach(c => { c.hidden = hiddenChefs.has(c.id); });
       data.products.forEach(p => { if(hiddenChefs.has(p.chefId)) p.hidden = true; });
-      filterGrid('');
       PRODUCT_LIST = data.products;
       PRODUCTS = Object.fromEntries(PRODUCT_LIST.map(p => [p.id, p]));
+      renderChefsPage();
+      filterGrid('');
       if(typeof data.postage === 'number') POSTAGE = data.postage;
       document.getElementById('amaraGrid').innerHTML = chefCardsHTML(CHEFS.find(c => c.handbuilt).id);
       warmPreviews(document.getElementById('amaraGrid'));
